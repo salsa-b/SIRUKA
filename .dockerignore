@@ -1,0 +1,60 @@
+# Version control & editor metadata
+.git
+.gitignore
+.gitattributes
+.editorconfig
+.vscode
+.idea
+.agents
+.codex
+.cursor
+.nova
+.zed
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+auth.json
+storage/*.key
+
+# Dependencies (installed cleanly inside Docker build stages)
+node_modules
+vendor
+
+# Frontend build artifacts & public symlinks (rebuilt inside Stage 1)
+public/build
+public/hot
+public/storage
+public/fonts-manifest.dev.json
+
+# Runtime caches, sessions, compiled views, and logs in storage/
+storage/logs/*
+!storage/logs/.gitignore
+storage/framework/cache/data/*
+!storage/framework/cache/data/.gitignore
+storage/framework/cache/locks/*
+!storage/framework/cache/locks/.gitignore
+storage/framework/sessions/*
+!storage/framework/sessions/.gitignore
+storage/framework/views/*
+!storage/framework/views/.gitignore
+storage/framework/testing/*
+!storage/framework/testing/.gitignore
+storage/pail
+bootstrap/cache/*.php
+
+# Testing, docs & Docker orchestration files
+tests
+.phpunit.cache
+.phpunit.result.cache
+phpunit.xml
+AGENTS.md
+CLAUDE.md
+Dockerfile
+docker-compose.yml
+.dockerignore
+README.md
+*.log
+.DS_Store
+Thumbs.db

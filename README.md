@@ -1,58 +1,143 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 🏛️ SIRUKA — Sistem Informasi Peminjaman Ruangan
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web berbasis **Laravel 13 (PHP 8.3)** dan **MySQL 8.0** untuk pengelolaan dan peminjaman ruangan kampus yang dikemas menggunakan arsitektur **Docker Multi-Container** berstandar produksi.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 🐳 Arsitektur Docker Multi-Container
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Aplikasi dipisahkan menjadi 3 kontainer terisolasi di dalam **Custom Bridge Network (`siruka_net`)**:
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```text
+Host (:8080) ──► [ nginx (nginx:alpine) ] ──(FastCGI :9000)──► [ app (php:8.3-fpm-alpine, non-root www-data) ]
+                         │                                                    │
+                         └───────────── shared volumes (public/storage) ──────┤
+                                                                              │ (siruka_net - internal only)
+                                                                              ▼
+                                                                  [ db (mysql:8.0) ] ──► volume: db_data
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### Ringkasan Service & Standar Produksi
 
-## Contributing
+| Service | Container | Image / Build | Port Host | Fitur & Keamanan |
+|:---|:---|:---|:---:|:---|
+| **`nginx`** | `siruka_nginx` | `nginx:alpine` | `8080:80` | Web server, Gzip, security headers, cache aset statis, reverse proxy FastCGI ke `app:9000` |
+| **`app`** | `siruka_app` | Multi-Stage `Dockerfile` (`node:20-alpine` → `php:8.3-fpm-alpine`) | *(internal `9000`)* | Berjalan sebagai **non-root user (`www-data`)**, ekstensi PHP lengkap (`pdo_mysql`, `pdo_pgsql`, `mbstring`, `gd`, `bcmath`, `exif`, `pcntl`, `opcache`), `composer --no-dev --optimize-autoloader`, menunggu `db` `service_healthy` |
+| **`db`** | `siruka_db` | `mysql:8.0` | *(tidak diekspos)* | Terisolasi penuh di `siruka_net` (port `3306` tidak dibuka ke host), data persisten di named volume `db_data`, healthcheck via `mysqladmin ping` |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## 📁 Struktur File Infrastruktur Docker
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```text
+.
+├── .dockerignore              # Mengecualikan .git, .env, node_modules, vendor, log/cache storage
+├── .env.example               # Template environment dengan default DB_CONNECTION=mysql & DB_HOST=db
+├── Dockerfile                 # Multi-stage build (Stage 1: Node 20 Vite build, Stage 2: PHP 8.3 FPM non-root)
+├── docker-compose.yml         # Orkestrasi 3 service (app, nginx, db), siruka_net, db_data, & healthcheck
+└── docker/
+    ├── entrypoint.sh          # Sinkronisasi aset public, auto APP_KEY, storage:link, & migrasi
+    ├── nginx/
+    │   └── default.conf       # Server block Nginx (root /var/www/html/public, FastCGI app:9000)
+    └── php/
+        └── php.ini            # Konfigurasi PHP produksi (timezone Asia/Jakarta, upload limit, OPcache)
+```
 
-## Security Vulnerabilities
+---
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## 🚀 Panduan Menjalankan Proyek via Docker
 
-## License
+### 1. Prasyarat
+- **Docker Engine** & **Docker Compose v2** (atau **Docker Desktop** pada Windows/macOS).
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### 2. Clone Repositori & Siapkan `.env`
+```bash
+git clone https://github.com/salsa-b/SIRUKA.git
+cd SIRUKA
+cp .env.example .env
+```
+*(Pada Windows PowerShell gunakan `Copy-Item .env.example .env`.)*
+
+### 3. Build & Jalankan Kontainer (`up`)
+```bash
+docker compose up -d --build
+```
+Pastikan seluruh kontainer berstatus **`Up`** dan **`healthy`**:
+```bash
+docker compose ps
+```
+
+### 4. Jalankan Migrasi & Seeder Database (`migrate --seed`)
+Untuk menjalankan migrasi dan mengisi data awal (seeder):
+```bash
+docker compose exec app php artisan migrate --seed
+```
+Jika perlu mereset ulang seluruh tabel beserta data seeder:
+```bash
+docker compose exec app php artisan migrate:fresh --seed
+```
+*(Opsional: jika ingin membuat `APP_KEY` secara manual ke `.env` container atau menghubungkan ulang storage symlink)*:
+```bash
+docker compose exec app php artisan key:generate
+docker compose exec app php artisan storage:link
+```
+
+### 5. Akses Aplikasi
+Buka browser dan kunjungi:
+- **Aplikasi SIRUKA**: [http://localhost:8080](http://localhost:8080)
+- **Health Check Endpoint**: [http://localhost:8080/up](http://localhost:8080/up)
+
+### 6. Menghentikan Kontainer (`down`)
+Menghentikan dan menghapus kontainer (data database di named volume **`db_data`** tetap tersimpan aman):
+```bash
+docker compose down
+```
+Menghentikan kontainer **sekaligus menghapus seluruh volume data** (reset database bersih dari awal):
+```bash
+docker compose down -v
+```
+
+---
+
+## 🛠️ Perintah Operasional & Debugging
+
+```bash
+# Melihat log semua kontainer secara real-time
+docker compose logs -f
+
+# Melihat log khusus aplikasi atau Nginx
+docker compose logs -f app
+docker compose logs -f nginx
+
+# Cek status migrasi Laravel
+docker compose exec app php artisan migrate:status
+
+# Masuk ke MySQL CLI di dalam kontainer db (tanpa expose port ke host)
+docker compose exec db mysql -u siruka_user -psiruka_secret siruka
+
+# Membersihkan cache Laravel setelah perubahan konfigurasi
+docker compose exec app php artisan optimize:clear
+```
+
+---
+
+## ⚙️ Variabel Lingkungan Docker (`.env`)
+
+| Variabel | Default | Keterangan |
+|:---|:---|:---|
+| `DOCKER_APP_ENV` | `production` | Mode environment aplikasi di dalam kontainer (`production` / `local`) |
+| `DOCKER_APP_DEBUG` | `false` | Mode debug Laravel |
+| `DOCKER_APP_URL` | `http://localhost:8080` | URL publik aplikasi pada Nginx |
+| `DB_CONNECTION` | `mysql` | Driver database utama |
+| `DB_HOST` | `db` | Nama service database di dalam network `siruka_net` |
+| `DB_PORT` | `3306` | Port internal MySQL (tidak diekspos ke host) |
+| `DB_DATABASE` | `siruka` | Nama database |
+| `DB_USERNAME` | `siruka_user` | User non-root aplikasi untuk MySQL |
+| `DB_PASSWORD` | `siruka_secret` | Password user aplikasi MySQL |
+| `DB_ROOT_PASSWORD` | `siruka_root_secret` | Password root MySQL (dipakai juga oleh healthcheck `mysqladmin ping`) |
+| `AUTO_MIGRATE` | `true` | Jalankan `php artisan migrate --force` otomatis saat kontainer `app` startup |
+
+---
+
+## 📄 Lisensi
+Proyek ini menggunakan lisensi [MIT](https://opensource.org/licenses/MIT).

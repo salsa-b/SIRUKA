@@ -1,0 +1,101 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: siruka_app
+    restart: unless-stopped
+    environment:
+      APP_NAME: "SIRUKA"
+      APP_ENV: ${DOCKER_APP_ENV:-production}
+      APP_DEBUG: ${DOCKER_APP_DEBUG:-false}
+      APP_URL: ${DOCKER_APP_URL:-http://localhost:8080}
+      APP_KEY: ${APP_KEY:-}
+      APP_LOCALE: id
+      APP_FALLBACK_LOCALE: en
+      APP_FAKER_LOCALE: id_ID
+      APP_TIMEZONE: Asia/Jakarta
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-siruka}
+      DB_USERNAME: ${DB_USERNAME:-siruka_user}
+      DB_PASSWORD: ${DB_PASSWORD:-siruka_secret}
+      SESSION_DRIVER: database
+      SESSION_LIFETIME: 120
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      FILESYSTEM_DISK: local
+      MAIL_MAILER: log
+      AUTO_MIGRATE: ${AUTO_MIGRATE:-true}
+    volumes:
+      - public_assets:/var/www/html/public
+      - storage_public:/var/www/html/storage/app/public
+      - app_storage:/var/www/html/storage/app/private
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - siruka_net
+
+  nginx:
+    image: nginx:alpine
+    container_name: siruka_nginx
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - public_assets:/var/www/html/public:ro
+      - storage_public:/var/www/html/storage/app/public:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/up >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - siruka_net
+
+  db:
+    image: mysql:8.0
+    container_name: siruka_db
+    restart: unless-stopped
+    # Port database sengaja TIDAK di-expose ke host agar hanya dapat diakses di dalam siruka_net
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-siruka}
+      MYSQL_USER: ${DB_USERNAME:-siruka_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-siruka_secret}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-siruka_root_secret}
+      TZ: Asia/Jakarta
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - siruka_net
+
+networks:
+  siruka_net:
+    driver: bridge
+
+volumes:
+  db_data:
+  public_assets:
+  storage_public:
+  app_storage:

@@ -22,6 +22,17 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+ feat/master-rooms
+        User::factory()->create([
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+        ]);
+
+        $this->call([
+            RoomSeeder::class,
+            RoomScheduleSeeder::class,
+        ]);
+
         User::updateOrCreate(
             ['email' => 'peminjam@siruka.test'],
             [
@@ -33,5 +44,6 @@ class DatabaseSeeder extends Seeder
                 'email_verified_at' => now(),
             ]
         );
+ main
     }
 }

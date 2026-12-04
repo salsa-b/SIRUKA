@@ -55,7 +55,7 @@
                     @forelse($pendingList as $item)
                         <tr>
                             <td class="px-6 py-4 font-medium text-slate-900">{{ $item->user->name }}</td>
-                            <td class="px-6 py-4 text-slate-600">{{ $item->room->nama_ruangan }}</td>
+                            <td class="px-6 py-4 text-slate-600">{{ $item->room->name }}</td>
                             <td class="px-6 py-4 text-slate-600">{{ $item->tanggal_pinjam->format('d M Y') }} ({{ substr($item->jam_mulai, 0, 5) }} - {{ substr($item->jam_selesai, 0, 5) }})</td>
                             <td class="px-6 py-4 text-right">
                                 <a href="{{ route('admin.bookings.show', $item) }}" class="text-indigo-600 font-medium hover:underline">Tinjau</a>

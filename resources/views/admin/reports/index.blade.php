@@ -22,16 +22,16 @@
         <div>
             <label for="start_date" class="block text-xs font-medium text-slate-600 mb-1">Dari Tanggal</label>
             <input type="date" name="start_date" id="start_date" value="{{ $startDate }}"
-                   class="w-full rounded-lg border-slate-300 text-sm">
+                   class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
         </div>
         <div>
             <label for="end_date" class="block text-xs font-medium text-slate-600 mb-1">Sampai Tanggal</label>
             <input type="date" name="end_date" id="end_date" value="{{ $endDate }}"
-                   class="w-full rounded-lg border-slate-300 text-sm">
+                   class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
         </div>
         <div>
             <label for="status" class="block text-xs font-medium text-slate-600 mb-1">Status</label>
-            <select name="status" id="status" class="w-full rounded-lg border-slate-300 text-sm">
+            <select name="status" id="status" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 <option value="">Semua Status</option>
                 <option value="approved" {{ $status === 'approved' ? 'selected' : '' }}>Disetujui</option>
                 <option value="pending" {{ $status === 'pending' ? 'selected' : '' }}>Pending</option>
@@ -84,7 +84,7 @@
                             <td class="px-6 py-4 text-slate-500">{{ $index + 1 }}</td>
                             <td class="px-6 py-4 text-slate-900">{{ $booking->tanggal_pinjam->format('d/m/Y') }}</td>
                             <td class="px-6 py-4 text-slate-600">{{ substr($booking->jam_mulai, 0, 5) }} - {{ substr($booking->jam_selesai, 0, 5) }}</td>
-                            <td class="px-6 py-4 font-medium text-slate-900">{{ $booking->room->nama_ruangan }}</td>
+                            <td class="px-6 py-4 font-medium text-slate-900">{{ $booking->room->name }}</td>
                             <td class="px-6 py-4 text-slate-700">{{ $booking->user->name }}</td>
                             <td class="px-6 py-4 text-slate-600">{{ $booking->keperluan }}</td>
                             <td class="px-6 py-4">

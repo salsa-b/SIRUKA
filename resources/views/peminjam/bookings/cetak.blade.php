@@ -59,7 +59,7 @@
             </tr>
             <tr>
                 <td class="label">Ruangan Dipinjam</td>
-                <td>: <strong>{{ $booking->room->nama_ruangan }}</strong> ({{ $booking->room->lokasi }})</td>
+                <td>: <strong>{{ $booking->room->code }} - {{ $booking->room->name }}</strong> ({{ $booking->room->building }}, Lantai {{ $booking->room->floor }})</td>
             </tr>
             <tr>
                 <td class="label">Tanggal Peminjaman</td>

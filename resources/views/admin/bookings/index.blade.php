@@ -49,7 +49,7 @@
                                 <div class="font-semibold text-slate-900">{{ $booking->user->name }}</div>
                                 <div class="text-xs text-slate-400">{{ $booking->user->email }}</div>
                             </td>
-                            <td class="px-6 py-4 font-medium text-slate-800">{{ $booking->room->nama_ruangan }}</td>
+                            <td class="px-6 py-4 font-medium text-slate-800">{{ $booking->room->name }}</td>
                             <td class="px-6 py-4 text-slate-600">
                                 <div>{{ $booking->tanggal_pinjam->format('d/m/Y') }}</div>
                                 <div class="text-xs text-slate-400">{{ substr($booking->jam_mulai, 0, 5) }} - {{ substr($booking->jam_selesai, 0, 5) }} WIB</div>

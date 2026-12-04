@@ -36,7 +36,7 @@
             </div>
             <div>
                 <dt class="text-slate-500">Ruangan Diminta</dt>
-                <dd class="font-semibold text-slate-900 mt-0.5">{{ $booking->room->nama_ruangan }} - {{ $booking->room->lokasi }}</dd>
+                <dd class="font-semibold text-slate-900 mt-0.5">{{ $booking->room->code }} - {{ $booking->room->name }} ({{ $booking->room->building }}, Lt. {{ $booking->room->floor }})</dd>
             </div>
             <div>
                 <dt class="text-slate-500">Tanggal Pinjam</dt>
@@ -84,7 +84,7 @@
                         @method('PATCH')
                         <textarea name="alasan_penolakan" rows="2" required
                                   placeholder="Tuliskan alasan penolakan (wajib)..."
-                                  class="w-full rounded-lg border-rose-300 text-xs focus:border-rose-500 focus:ring-rose-500"></textarea>
+                                  class="w-full rounded-lg border border-rose-300 p-2 text-xs focus:border-rose-500 focus:ring-rose-500"></textarea>
                         <button type="submit" class="w-full py-2 px-4 bg-rose-600 text-white text-sm font-semibold rounded-lg hover:bg-rose-700 transition">
                             Tolak (Reject)
                         </button>

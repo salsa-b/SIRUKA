@@ -57,7 +57,7 @@
                     <td>{{ $index + 1 }}</td>
                     <td>{{ $booking->tanggal_pinjam->format('d/m/Y') }}</td>
                     <td>{{ substr($booking->jam_mulai, 0, 5) }} - {{ substr($booking->jam_selesai, 0, 5) }}</td>
-                    <td>{{ $booking->room->nama_ruangan }}</td>
+                    <td>{{ $booking->room->name }}</td>
                     <td>{{ $booking->user->name }}</td>
                     <td>{{ $booking->keperluan }}</td>
                     <td>{{ strtoupper($booking->status) }}</td>

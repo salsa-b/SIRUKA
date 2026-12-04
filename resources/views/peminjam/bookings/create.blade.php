@@ -27,11 +27,11 @@
         <div>
             <label for="room_id" class="block text-sm font-medium text-slate-700 mb-1">Pilih Ruangan</label>
             <select name="room_id" id="room_id" required
-                    class="w-full rounded-lg border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2.5 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
                 <option value="">-- Pilih Ruangan --</option>
                 @foreach($rooms as $room)
                     <option value="{{ $room->id }}" {{ (old('room_id', $selectedRoomId) == $room->id) ? 'selected' : '' }}>
-                        {{ $room->nama_ruangan }} (Kapasitas: {{ $room->kapasitas }} orang - {{ $room->lokasi }})
+                        {{ $room->code }} - {{ $room->name }} (Kapasitas: {{ $room->capacity }} orang | {{ $room->building }} Lt. {{ $room->floor }})
                     </option>
                 @endforeach
             </select>
@@ -42,7 +42,7 @@
             <input type="date" name="tanggal_pinjam" id="tanggal_pinjam"
                    min="{{ date('Y-m-d') }}"
                    value="{{ old('tanggal_pinjam') }}" required
-                   class="w-full rounded-lg border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                   class="w-full rounded-lg border border-slate-300 px-3 py-2.5 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -50,13 +50,13 @@
                 <label for="jam_mulai" class="block text-sm font-medium text-slate-700 mb-1">Jam Mulai</label>
                 <input type="time" name="jam_mulai" id="jam_mulai"
                        value="{{ old('jam_mulai') }}" required
-                       class="w-full rounded-lg border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2.5 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
             </div>
             <div>
                 <label for="jam_selesai" class="block text-sm font-medium text-slate-700 mb-1">Jam Selesai</label>
                 <input type="time" name="jam_selesai" id="jam_selesai"
                        value="{{ old('jam_selesai') }}" required
-                       class="w-full rounded-lg border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2.5 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
             </div>
         </div>
 
@@ -64,7 +64,7 @@
             <label for="keperluan" class="block text-sm font-medium text-slate-700 mb-1">Keperluan / Nama Kegiatan</label>
             <textarea name="keperluan" id="keperluan" rows="4" required
                       placeholder="Contoh: Rapat Koordinasi Himpunan Mahasiswa Ilmu Komputer"
-                      class="w-full rounded-lg border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">{{ old('keperluan') }}</textarea>
+                      class="w-full rounded-lg border border-slate-300 px-3 py-2.5 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">{{ old('keperluan') }}</textarea>
         </div>
 
         <div class="pt-2 flex items-center justify-end gap-3">

@@ -32,11 +32,11 @@
         <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
                 <dt class="text-slate-500">Nama Ruangan</dt>
-                <dd class="font-semibold text-slate-900 mt-0.5">{{ $booking->room->nama_ruangan }}</dd>
+                <dd class="font-semibold text-slate-900 mt-0.5">{{ $booking->room->code }} - {{ $booking->room->name }}</dd>
             </div>
             <div>
                 <dt class="text-slate-500">Lokasi</dt>
-                <dd class="font-semibold text-slate-900 mt-0.5">{{ $booking->room->lokasi }}</dd>
+                <dd class="font-semibold text-slate-900 mt-0.5">{{ $booking->room->building }} (Lantai {{ $booking->room->floor }})</dd>
             </div>
             <div>
                 <dt class="text-slate-500">Tanggal Peminjaman</dt>

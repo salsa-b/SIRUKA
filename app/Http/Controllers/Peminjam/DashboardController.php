@@ -18,7 +18,7 @@ class DashboardController extends Controller
             'pending_bookings'  => Booking::where('user_id', $userId)->where('status', 'pending')->count(),
             'approved_bookings' => Booking::where('user_id', $userId)->where('status', 'approved')->count(),
             'rejected_bookings' => Booking::where('user_id', $userId)->where('status', 'rejected')->count(),
-            'available_rooms'   => Room::where('status', 'tersedia')->count(),
+            'available_rooms'   => Room::where('is_active', true)->count(),
         ];
 
         $recentBookings = Booking::with('room')

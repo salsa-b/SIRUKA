@@ -24,43 +24,43 @@ class BookingController extends Controller
 
     public function create(Request $request)
     {
-        $rooms = Room::where('status', 'tersedia')->orderBy('nama_ruangan')->get();
-        $selectedRoomId = $request->query('room_id');
+        $rooms = Room::where('is_active', true)->orderBy('name')->get();
+        $selectedRoomId =$request->query('room_id');
 
         return view('peminjam.bookings.create', compact('rooms', 'selectedRoomId'));
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        $validated =$request->validate([
             'room_id'        => ['required', 'exists:rooms,id'],
             'tanggal_pinjam' => ['required', 'date', 'after_or_equal:today'],
             'jam_mulai'      => ['required', 'date_format:H:i'],
             'jam_selesai'    => ['required', 'date_format:H:i', 'after:jam_mulai'],
-            'keperluan'      => ['required', 'string', 'max:1000'],
+            'keperluan'      => ['required', 'string', 'max:500'],
         ], [
-            'tanggal_pinjam.after_or_equal' => 'Tanggal peminjaman minimal hari ini.',
+            'tanggal_pinjam.after_or_equal' => 'Tanggal peminjaman tidak boleh kurang dari hari ini.',
             'jam_selesai.after'             => 'Jam selesai harus lebih akhir dari jam mulai.',
         ]);
 
         // 1. Cek bentrok dengan peminjaman lain yang sudah disetujui (approved)
-        $hasApprovedConflict = Booking::where('room_id', $validated['room_id'])
+        $bookingConflict = Booking::where('room_id',$validated['room_id'])
             ->whereDate('tanggal_pinjam', $validated['tanggal_pinjam'])
             ->where('status', 'approved')
             ->where(function ($query) use ($validated) {
-                $query->where('jam_mulai', '<', $validated['jam_selesai'])
+                $query->where('jam_mulai', '<',$validated['jam_selesai'])
                       ->where('jam_selesai', '>', $validated['jam_mulai']);
             })
             ->exists();
 
-        if ($hasApprovedConflict) {
+        if ($bookingConflict) {
             return back()
                 ->withInput()
-                ->withErrors(['jam_mulai' => 'Ruangan sudah dibooking dan disetujui pada tanggal dan rentang waktu tersebut.']);
+                ->withErrors(['jam_mulai' => 'Ruangan sudah dibooking dan disetujui pada tanggal dan rentang jam tersebut.']);
         }
 
         // 2. Cek bentrok dengan jadwal rutin ruangan (RoomSchedule)
-        $dayMap = [
+        $hariMap = [
             0 => 'Minggu',
             1 => 'Senin',
             2 => 'Selasa',
@@ -69,22 +69,21 @@ class BookingController extends Controller
             5 => 'Jumat',
             6 => 'Sabtu',
         ];
-        $hariIndonesia = $dayMap[Carbon::parse($validated['tanggal_pinjam'])->dayOfWeek];
+        $dayOfWeek = Carbon::parse($validated['tanggal_pinjam'])->dayOfWeek;
+        $namaHari  = $hariMap[$dayOfWeek];
 
-        $scheduleConflict = RoomSchedule::where('room_id', $validated['room_id'])
-            ->where('hari', $hariIndonesia)
+        $scheduleConflict = RoomSchedule::where('room_id',$validated['room_id'])
+            ->where('hari', $namaHari)
             ->where(function ($query) use ($validated) {
-                $query->where('jam_mulai', '<', $validated['jam_selesai'])
+                $query->where('jam_mulai', '<',$validated['jam_selesai'])
                       ->where('jam_selesai', '>', $validated['jam_mulai']);
             })
-            ->first();
+            ->exists();
 
         if ($scheduleConflict) {
             return back()
                 ->withInput()
-                ->withErrors([
-                    'jam_mulai' => "Waktu bertabrakan dengan jadwal rutin ({$scheduleConflict->mata_kuliah} pukul {$scheduleConflict->jam_mulai} - {$scheduleConflict->jam_selesai})."
-                ]);
+                ->withErrors(['jam_mulai' => "Ruangan sedang digunakan untuk jadwal rutin pada hari {$namaHari} di jam tersebut."]);
         }
 
         Booking::create([
@@ -104,8 +103,7 @@ class BookingController extends Controller
 
     public function show(Booking $booking)
     {
-        abort_if($booking->user_id !== Auth::id(), 403);
-        $booking->load('room', 'user');
+        abort_if($booking->user_id !== Auth::id(), 403);$booking->load('room');
 
         return view('peminjam.bookings.show', compact('booking'));
     }
@@ -113,9 +111,9 @@ class BookingController extends Controller
     public function cetak(Booking $booking)
     {
         abort_if($booking->user_id !== Auth::id(), 403);
-        abort_if($booking->status !== 'approved', 403, 'Bukti peminjaman hanya dapat dicetak untuk pengajuan yang telah disetujui.');
+        abort_if($booking->status !== 'approved', 403, 'Surat bukti hanya dapat dicetak untuk peminjaman yang sudah disetujui.');
 
-        $booking->load('room', 'user');
+        $booking->load(['user', 'room']);
 
         return view('peminjam.bookings.cetak', compact('booking'));
     }

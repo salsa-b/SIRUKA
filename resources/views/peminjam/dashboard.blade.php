@@ -55,9 +55,9 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
-                    @forelse($recentBookings as$booking)
+                    @forelse ($recentBookings as $booking)
                         <tr>
-                            <td class="px-6 py-4 font-medium text-slate-900">{{ $booking->room->nama_ruangan }}</td>
+                            <td class="px-6 py-4 font-medium text-slate-900">{{ $booking->room->name }}</td>
                             <td class="px-6 py-4 text-slate-600">{{ $booking->tanggal_pinjam->format('d M Y') }}</td>
                             <td class="px-6 py-4 text-slate-600">{{ substr($booking->jam_mulai, 0, 5) }} - {{ substr($booking->jam_selesai, 0, 5) }}</td>
                             <td class="px-6 py-4">

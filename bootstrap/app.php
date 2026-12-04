@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Peminjam\ProfileController as PeminjamProfileController;

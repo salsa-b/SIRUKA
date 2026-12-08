@@ -23,14 +23,14 @@
 
 
         <aside id="admin-sidebar"
-               class="siruka-admin-sidebar fixed inset-y-0 left-0 z-50 w-72 text-white flex flex-col flex-shrink-0 shadow-2xl transition-transform duration-300 ease-in-out -translate-x-full md:translate-x-0 md:w-64 lg:w-72 md:shadow-xl">
+               class="siruka-admin-sidebar fixed inset-y-0 left-0 z-50 w-64 text-white flex flex-col flex-shrink-0 shadow-2xl transition-transform duration-300 ease-in-out -translate-x-full md:translate-x-0 md:w-64 md:shadow-xl">
 
-            <div class="siruka-admin-brand h-16 flex items-center justify-between px-6 border-b border-slate-800/80 flex-shrink-0">
+            <div class="siruka-admin-brand h-16 flex items-center justify-between px-5 border-b border-slate-800/80 flex-shrink-0">
                 <a href="{{ route('admin.dashboard') }}" class="flex items-center space-x-3">
-                    <img src="{{ asset('images/logo-unila-transparent.png') }}" alt="Logo Universitas Lampung" class="unila-logo-image h-10 w-10">
+                    <img src="{{ asset('images/logo-unila-transparent.png') }}" alt="Logo Universitas Lampung" class="unila-logo-image h-9 w-9">
                     <div>
-                        <span class="text-lg font-black tracking-wide text-white">SIRUKA</span>
-                        <span class="block text-[10px] uppercase font-bold text-blue-400 tracking-wider">Admin Jurusan Ilkom Unila</span>
+                        <span class="block text-base font-extrabold tracking-tight text-white leading-tight">SIRUKA</span>
+                        <span class="block text-[10px] uppercase font-semibold text-blue-300 tracking-wider leading-tight mt-0.5">Admin Ilkom Unila</span>
                     </div>
                 </a>
 
@@ -43,12 +43,12 @@
             </div>
 
 
-            <div class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
-                <div class="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Menu Utama</div>
+            <div class="flex-1 px-4 py-5 space-y-1 overflow-y-auto">
+                <div class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-blue-300">Menu Utama</div>
 
 
-                <a href="{{ route('admin.dashboard') }}" class="flex items-center px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all {{ request()->routeIs('admin.dashboard') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                    <svg class="w-5 h-5 mr-3 {{ request()->routeIs('admin.dashboard') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <a href="{{ route('admin.dashboard') }}" class="flex items-center px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('admin.dashboard') ? 'bg-blue-600 text-white font-semibold shadow-md shadow-blue-600/30' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0 {{ request()->routeIs('admin.dashboard') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                     </svg>
                     Dashboard
@@ -58,52 +58,54 @@
                 @php
                     $pendingCount = \App\Models\Booking::where('status', 'menunggu')->count();
                 @endphp
-                <a href="{{ route('admin.bookings.index') }}" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all {{ request()->routeIs('admin.bookings.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                <a href="{{ route('admin.bookings.index') }}" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('admin.bookings.*') ? 'bg-blue-600 text-white font-semibold shadow-md shadow-blue-600/30' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
                     <div class="flex items-center">
-                        <svg class="w-5 h-5 mr-3 {{ request()->routeIs('admin.bookings.*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0 {{ request()->routeIs('admin.bookings.*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
                         Kelola Booking
                     </div>
                     @if($pendingCount > 0)
-                        <span class="inline-flex items-center px-2 py-0.5 text-xs font-bold rounded-full bg-blue-200 text-blue-900 shadow-sm">
+                        <span class="inline-flex items-center px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-400 text-slate-900 tabular-nums">
                             {{ $pendingCount }}
                         </span>
                     @endif
                 </a>
 
+                <div class="px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-blue-300">Master Data</div>
 
-                <a href="{{ route('admin.rooms.index') }}" class="flex items-center px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all {{ request()->routeIs('admin.rooms.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                    <svg class="w-5 h-5 mr-3 {{ request()->routeIs('admin.rooms.*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <a href="{{ route('admin.rooms.index') }}" class="flex items-center px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('admin.rooms.*') ? 'bg-blue-600 text-white font-semibold shadow-md shadow-blue-600/30' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0 {{ request()->routeIs('admin.rooms.*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                     </svg>
                     Master Ruangan
                 </a>
 
-                <a href="{{ route('admin.schedules.index') }}" class="flex items-center px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all {{ request()->routeIs('admin.schedules.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                    <svg class="w-5 h-5 mr-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14H4V6a1 1 0 011-1z" /></svg>
+                <a href="{{ route('admin.schedules.index') }}" class="flex items-center px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('admin.schedules.*') ? 'bg-blue-600 text-white font-semibold shadow-md shadow-blue-600/30' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0 {{ request()->routeIs('admin.schedules.*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14H4V6a1 1 0 011-1z" /></svg>
                     Kelola Jadwal
                 </a>
 
 
-                <a href="{{ route('admin.facilities.index') }}" class="flex items-center px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all {{ request()->routeIs('admin.facilities.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                    <svg class="w-5 h-5 mr-3 {{ request()->routeIs('admin.facilities.*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <a href="{{ route('admin.facilities.index') }}" class="flex items-center px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('admin.facilities.*') ? 'bg-blue-600 text-white font-semibold shadow-md shadow-blue-600/30' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0 {{ request()->routeIs('admin.facilities.*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
                     </svg>
                     Master Fasilitas
                 </a>
 
 
-                <a href="{{ route('admin.users.index') }}" class="flex items-center px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all {{ request()->routeIs('admin.users.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                    <svg class="w-5 h-5 mr-3 {{ request()->routeIs('admin.users.*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <a href="{{ route('admin.users.index') }}" class="flex items-center px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('admin.users.*') ? 'bg-blue-600 text-white font-semibold shadow-md shadow-blue-600/30' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0 {{ request()->routeIs('admin.users.*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                     </svg>
                     Kelola Pengguna
                 </a>
 
+                <div class="px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-blue-300">Laporan & Rekap</div>
 
-                <a href="{{ route('admin.reports.index') }}" class="flex items-center px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all {{ request()->routeIs('admin.reports.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                    <svg class="w-5 h-5 mr-3 {{ request()->routeIs('admin.reports.*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <a href="{{ route('admin.reports.index') }}" class="flex items-center px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('admin.reports.*') ? 'bg-blue-600 text-white font-semibold shadow-md shadow-blue-600/30' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0 {{ request()->routeIs('admin.reports.*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
                     Laporan Peminjaman
@@ -140,26 +142,30 @@
         <div class="siruka-admin-main-column flex-1 flex flex-col min-w-0 bg-slate-100 min-h-screen">
 
             <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-30 shadow-xs">
-                <div class="flex items-center space-x-3">
+                <div class="flex items-center space-x-3 min-w-0">
 
                     <button type="button" onclick="toggleSidebar(true)" class="p-2 -ml-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl md:hidden focus:outline-none" title="Buka Menu">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
                     </button>
-                    <h1 class="text-lg font-bold text-slate-800 truncate">@yield('page_title', 'Dashboard')</h1>
+                    <h2 class="text-base font-bold text-slate-900 tracking-tight truncate">@yield('page_title', 'Dashboard')</h2>
                 </div>
 
-                <div class="flex items-center space-x-4">
-                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200">
-                        <span class="w-2 h-2 rounded-full bg-blue-500 mr-2 animate-pulse"></span>
+                <div class="flex items-center space-x-3">
+                    <a href="{{ route('home') }}" class="hidden sm:inline-flex items-center text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors">
+                        Lihat Beranda &rarr;
+                    </a>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                        <span class="w-2 h-2 rounded-full bg-blue-600 mr-2"></span>
                         SIRUKA Admin
                     </span>
                 </div>
             </header>
 
 
-            <main class="siruka-admin-main flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+            <main class="siruka-admin-main flex-1 p-5 sm:p-6 lg:p-8 overflow-y-auto">
+                <div class="max-w-7xl mx-auto">
 
                 @if(session('success'))
                     <div class="mb-6 flex items-center justify-between p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 shadow-sm">
@@ -191,7 +197,7 @@
                             </svg>
                             <div>
                                 <p class="text-sm font-semibold">Terdapat beberapa kesalahan validasi:</p>
-                                <ul class="mt-1 list-disc list-inside text-xs text-rose-700 space-y-0.5">
+                                <ul class="mt-1.5 list-disc list-inside text-xs text-rose-700 space-y-1">
                                     @foreach($errors->all() as $err)
                                         <li>{{ $err }}</li>
                                     @endforeach
@@ -202,6 +208,7 @@
                 @endif
 
                 @yield('content')
+                </div>
             </main>
         </div>
     </div>

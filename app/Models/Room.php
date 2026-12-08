@@ -84,12 +84,12 @@ class Room extends Model
     /**
      * Get photo URL or default placeholder.
      */
-    public function getFotoUrlAttribute(): ?string
+    public function getFotoUrlAttribute(): string
     {
         if ($this->foto && Storage::disk('public')->exists($this->foto)) {
             return asset('storage/'.$this->foto);
         }
 
-        return null;
+        return asset('images/gedung-ilkom.png');
     }
 }

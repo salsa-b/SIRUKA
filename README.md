@@ -32,7 +32,7 @@ Host (:8080) ──► [ nginx (nginx:alpine) ] ──(FastCGI :9000)──► [
 ```text
 .
 ├── .dockerignore              # Mengecualikan .git, .env, node_modules, vendor, log/cache storage
-├── .env.example               # Template environment dengan default DB_CONNECTION=mysql & DB_HOST=db
+├── .env.example               # Template environment dengan default DB_CONNECTION=pgsql & DB_HOST=db
 ├── Dockerfile                 # Multi-stage build (Stage 1: Node 20 Vite build, Stage 2: PHP 8.3 FPM non-root)
 ├── docker-compose.yml         # Orkestrasi 3 service (app, nginx, db), siruka_net, db_data, & healthcheck
 └── docker/
@@ -70,11 +70,11 @@ docker compose ps
 ### 4. Jalankan Migrasi & Seeder Database (`migrate --seed`)
 Untuk menjalankan migrasi dan mengisi data awal (seeder):
 ```bash
-docker compose exec app php artisan migrate --seed
+docker compose exec app php artisan migrate --seed --force
 ```
 Jika perlu mereset ulang seluruh tabel beserta data seeder:
 ```bash
-docker compose exec app php artisan migrate:fresh --seed
+docker compose exec app php artisan migrate:fresh --seed --force
 ```
 *(Opsional: jika ingin membuat `APP_KEY` secara manual ke `.env` container atau menghubungkan ulang storage symlink)*:
 ```bash
@@ -128,13 +128,12 @@ docker compose exec app php artisan optimize:clear
 | `DOCKER_APP_ENV` | `production` | Mode environment aplikasi di dalam kontainer (`production` / `local`) |
 | `DOCKER_APP_DEBUG` | `false` | Mode debug Laravel |
 | `DOCKER_APP_URL` | `http://localhost:8080` | URL publik aplikasi pada Nginx |
-| `DB_CONNECTION` | `mysql` | Driver database utama |
+| `DB_CONNECTION` | `pgsql` | Driver database utama |
 | `DB_HOST` | `db` | Nama service database di dalam network `siruka_net` |
-| `DB_PORT` | `3306` | Port internal MySQL (tidak diekspos ke host) |
-| `DB_DATABASE` | `siruka` | Nama database |
-| `DB_USERNAME` | `siruka_user` | User non-root aplikasi untuk MySQL |
-| `DB_PASSWORD` | `siruka_secret` | Password user aplikasi MySQL |
-| `DB_ROOT_PASSWORD` | `siruka_root_secret` | Password root MySQL (dipakai juga oleh healthcheck `mysqladmin ping`) |
+| `DB_PORT` | `5432` | Port internal PostgreSQL (tidak diekspos ke host) |
+| `DB_DATABASE` | `siruka_docker` | Nama database |
+| `DB_USERNAME` | `siruka_user` | User aplikasi PostgreSQL |
+| `DB_PASSWORD` | `siruka_secret` | Password user aplikasi PostgreSQL |
 | `AUTO_MIGRATE` | `true` | Jalankan `php artisan migrate --force` otomatis saat kontainer `app` startup |
 
 ---

@@ -11,32 +11,34 @@ class RoomScheduleSeeder extends Seeder
     public function run(): void
     {
         $schedules = [
-            ['A-101', 'Senin', '08:00', '09:40', 'Pengantar Informatika', null],
-            ['A-101', 'Rabu', '10:00', '11:40', 'Kalkulus I', null],
-            ['A-102', 'Selasa', '08:00', '09:40', 'Pengantar Akuntansi', null],
-            ['A-102', 'Kamis', '13:00', '14:40', 'Statistika Dasar', null],
-            ['B-201', 'Selasa', '10:00', '12:00', 'Metodologi Penelitian', null],
-            ['B-201', 'Jumat', '13:00', '15:00', null, 'Seminar kemahasiswaan'],
-            ['C-LAB1', 'Senin', '13:00', '15:00', 'Praktikum Pemrograman', null],
-            ['C-LAB1', 'Rabu', '08:00', '10:00', 'Praktikum Basis Data', null],
-            ['C-LAB1', 'Kamis', '10:00', '12:00', 'Praktikum Jaringan', null],
-            ['AUD-01', 'Rabu', '13:00', '15:00', null, 'Kuliah umum'],
-            ['AUD-01', 'Jumat', '09:00', '11:00', null, 'Kegiatan organisasi kampus'],
+            ['GIK-C-LT1', 1, '07:30', '09:10', 'Algoritma dan Pemrograman', 'teori', 'Ilkom A'],
+            ['GIK-C-LT2', 2, '09:30', '11:10', 'Basis Data Lanjut', 'teori', 'Ilkom B'],
+            ['GIK-B', 3, '13:30', '15:10', 'Rekayasa Perangkat Lunak', 'teori', 'Ilkom A'],
+            ['LAB-RPL', 1, '13:30', '15:10', 'Praktikum Pemrograman Web', 'praktikum', 'Ilkom A'],
+            ['LAB-KD-R2', 4, '08:00', '09:40', 'Praktikum Struktur Data', 'praktikum', 'Ilkom B'],
+            ['LAB-KD-R3', 5, '08:00', '09:40', 'Praktikum Sistem Operasi', 'praktikum', 'Ilkom C'],
+            ['MIPA-T-1A', 4, '13:30', '15:10', 'Cloud Computing', 'teori', 'Ilkom A'],
         ];
 
-        foreach ($schedules as [$roomCode, $day, $start, $end, $course, $activity]) {
-            $room = Room::where('code', $roomCode)->firstOrFail();
+        foreach ($schedules as [$kode, $dayOfWeek, $jamMulai, $jamSelesai, $namaKegiatan, $jenis, $kelas]) {
+            $room = Room::where('kode', $kode)->first();
+            if (! $room) {
+                continue;
+            }
 
             RoomSchedule::updateOrCreate(
                 [
                     'room_id' => $room->id,
-                    'hari' => $day,
-                    'jam_mulai' => "{$start}:00",
+                    'day_of_week' => $dayOfWeek,
+                    'jam_mulai' => "{$jamMulai}:00",
                 ],
                 [
-                    'jam_selesai' => "{$end}:00",
-                    'mata_kuliah' => $course,
-                    'kegiatan' => $activity,
+                    'jam_selesai' => "{$jamSelesai}:00",
+                    'nama_kegiatan' => $namaKegiatan,
+                    'jenis' => $jenis,
+                    'kelas' => $kelas,
+                    'periode' => 'Ganjil 2026/2027',
+                    'aktif' => true,
                 ],
             );
         }

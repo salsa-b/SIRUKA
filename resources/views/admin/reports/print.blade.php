@@ -6,7 +6,7 @@
     <title>Laporan Peminjaman Ruangan - SIRUKA</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         * {
             box-sizing: border-box;
@@ -40,7 +40,7 @@
         .kop-logo {
             width: 70px;
             height: 70px;
-            background: #4f46e5;
+            background: #1d4ed8;
             color: white;
             border-radius: 12px;
             display: flex;
@@ -81,7 +81,7 @@
         }
         .report-period {
             font-size: 12px;
-            color: #4f46e5;
+            color: #1d4ed8;
             font-weight: 700;
             margin-top: 4px;
         }
@@ -174,7 +174,7 @@
             margin-bottom: 20px;
         }
         .btn-print {
-            background: #4f46e5;
+            background: #1d4ed8;
             color: white;
             border: none;
             padding: 10px 24px;

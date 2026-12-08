@@ -323,5 +323,8 @@ class DatabaseSeeder extends Seeder
                 'alasan_penolakan' => null,
             ]);
         }
+
+        // 5. Jadwal Kuliah Rutin Jurusan Ilmu Komputer
+        $this->call(RoomScheduleSeeder::class);
     }
 }

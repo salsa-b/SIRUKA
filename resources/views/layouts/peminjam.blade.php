@@ -79,12 +79,6 @@
                                 </svg>
                                 Profil Saya
                             </a>
-                            <a href="{{ route('peminjam.bookings.index') }}" class="flex items-center px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 font-medium">
-                                <svg class="w-4 h-4 mr-2.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                </svg>
-                                Riwayat Pengajuan
-                            </a>
                             <div class="border-t border-slate-100 my-1"></div>
                             <form action="{{ route('logout') }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin keluar dari akun?')">
                                 @csrf
@@ -111,7 +105,7 @@
     </nav>
 
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full mt-6">
+    <main class="siruka-peminjam-main flex-grow max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 w-full py-8 sm:py-10">
         @if(session('success'))
             <div class="mb-6 flex items-center justify-between p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 shadow-sm">
                 <div class="flex items-center space-x-3">
@@ -142,7 +136,7 @@
                     </svg>
                     <div>
                         <p class="text-sm font-semibold">Terdapat beberapa kesalahan validasi:</p>
-                        <ul class="mt-1 list-disc list-inside text-xs text-rose-700 space-y-0.5">
+                        <ul class="mt-1.5 list-disc list-inside text-xs text-rose-700 space-y-1">
                             @foreach($errors->all() as $err)
                                 <li>{{ $err }}</li>
                             @endforeach
@@ -151,10 +145,7 @@
                 </div>
             </div>
         @endif
-    </div>
 
-
-    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pb-16">
         @yield('content')
     </main>
 

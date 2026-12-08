@@ -69,6 +69,13 @@ class FacilityController extends Controller
         return redirect()->route('admin.facilities.index', ['room_id' => $room->id])->with('success', 'Inventaris fasilitas ruangan berhasil diperbarui.');
     }
 
+    public function destroyInventory(Room $room, Facility $facility)
+    {
+        $room->facilities()->detach($facility->id);
+
+        return back()->with('success', "Inventaris '{$facility->nama_fasilitas}' berhasil dihapus dari ruangan '{$room->nama}'.");
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([

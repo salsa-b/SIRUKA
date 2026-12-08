@@ -3,8 +3,6 @@
 use App\Http\Controllers\Peminjam\RoomController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/peminjam/rooms', [RoomController::class, 'index'])
-    ->name('peminjam.rooms.index');
-Route::get('/peminjam/rooms/{room}', [RoomController::class, 'show'])
-    ->whereNumber('room')
-    ->name('peminjam.rooms.show');
+Route::get('/rooms', [RoomController::class, 'index'])->name('rooms.index');
+Route::get('/rooms/{room}', [RoomController::class, 'show'])->name('rooms.show');
+Route::get('/rooms/{room}/schedule', [RoomController::class, 'scheduleJson'])->name('rooms.schedule-json');

@@ -3,48 +3,48 @@
 namespace App\Http\Controllers\Peminjam;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\RedirectResponse;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
-use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    public function edit(Request $request): View
+    public function index()
     {
-        return view('peminjam.profile', [
-            'user' => $request->user(),
-        ]);
+        $user = Auth::user();
+
+        return view('peminjam.profile', compact('user'));
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request)
     {
-        $user = $request->user();
+        /** @var User $user */
+        $user = Auth::user();
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'nim_nip' => ['nullable', 'string', 'max:30', Rule::unique('users', 'nim_nip')->ignore($user->id)],
             'no_hp' => ['nullable', 'string', 'max:20'],
-            'password' => ['nullable', 'confirmed', Password::min(8)],
+            'current_password' => ['nullable', 'required_with:new_password', 'string'],
+            'new_password' => ['nullable', 'string', 'min:6', 'confirmed'],
+        ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'current_password.required_with' => 'Password saat ini wajib diisi untuk mengganti password.',
+            'new_password.min' => 'Password baru minimal 6 karakter.',
+            'new_password.confirmed' => 'Konfirmasi password baru tidak cocok.',
         ]);
 
-        $data = [
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'nim_nip' => $validated['nim_nip'] ?? null,
-            'no_hp' => $validated['no_hp'] ?? null,
-        ];
-
-        if (! empty($validated['password'])) {
-            $data['password'] = Hash::make($validated['password']);
+        if (! empty($validated['new_password'])) {
+            if (! Hash::check($validated['current_password'], $user->password)) {
+                return back()->withErrors(['current_password' => 'Password saat ini tidak sesuai.']);
+            }
+            $user->password = Hash::make($validated['new_password']);
         }
 
-        $user->update($data);
+        $user->name = $validated['name'];
+        $user->no_hp = $validated['no_hp'];
+        $user->save();
 
-        return redirect()->route('peminjam.profile.edit')
-            ->with('status', 'Profil Anda berhasil diperbarui.');
+        return back()->with('success', 'Profil Anda berhasil diperbarui.');
     }
 }

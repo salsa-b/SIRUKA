@@ -5,186 +5,158 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Facility;
 use App\Models\Room;
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
-use RuntimeException;
 
 class RoomController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request)
     {
-        $rooms = Room::query()
-            ->with('facilities')
-            ->when($request->string('q')->trim()->value(), function ($query, string $search): void {
-                $query->where(function ($query) use ($search): void {
-                    $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('code', 'like', "%{$search}%")
-                        ->orWhere('building', 'like', "%{$search}%");
-                });
-            })
-            ->orderBy('building')
-            ->orderBy('name')
-            ->paginate(10)
-            ->withQueryString();
+        $query = Room::with('facilities');
 
-        return view('admin.rooms.index', compact('rooms'));
-    }
-
-    public function create(): View
-    {
-        $room = new Room(['is_active' => true]);
-        $facilityEntries = Facility::query()->orderBy('name')->get()
-            ->map(fn (Facility $facility): array => [
-                'facility' => $facility,
-                'selected' => false,
-                'jumlah' => 1,
-                'kondisi' => 'Baik',
-            ]);
-
-        return view('admin.rooms.create', compact('room', 'facilityEntries'));
-    }
-
-    public function store(Request $request): RedirectResponse
-    {
-        $validated = $request->validate($this->rules());
-        $validated['is_active'] = $request->boolean('is_active');
-        $photo = $request->file('photo');
-        $facilityData = $validated['facilities'] ?? [];
-        $roomData = Arr::except($validated, ['facilities', 'photo']);
-
-        if ($photo !== null) {
-            $roomData['photo_path'] = $this->storePhoto($photo);
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('nama', 'like', "%{$search}%")
+                    ->orWhere('kode', 'like', "%{$search}%")
+                    ->orWhere('gedung', 'like', "%{$search}%");
+            });
         }
 
-        $room = DB::transaction(function () use ($roomData, $facilityData): Room {
-            $room = Room::create($roomData);
-            $room->facilities()->sync($this->pivotData($facilityData));
+        if ($request->filled('gedung')) {
+            $query->where('gedung', $request->gedung);
+        }
 
-            return $room;
-        });
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
 
-        return redirect()->route('admin.rooms.show', $room)
-            ->with('status', 'Data ruangan berhasil ditambahkan.');
+        $rooms = $query->orderBy('nama')->paginate(10)->withQueryString();
+        $buildings = Room::distinct()->pluck('gedung')->sort()->values();
+        $gedungs = $buildings;
+
+        return view('admin.rooms.index', compact('rooms', 'buildings', 'gedungs'));
     }
 
-    public function show(Room $room): View
+    public function create()
     {
-        $room->load([
-            'facilities' => fn ($query) => $query->orderBy('name'),
-            'schedules' => fn ($query) => $query->orderBy('hari')->orderBy('jam_mulai'),
+        $facilities = Facility::orderBy('nama_fasilitas')->get();
+
+        return view('admin.rooms.create', compact('facilities'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'kode' => ['required', 'string', 'max:50', 'unique:rooms,kode'],
+            'nama' => ['required', 'string', 'max:255'],
+            'gedung' => ['required', 'string', 'max:255'],
+            'lantai' => ['required', 'integer', 'min:1'],
+            'kapasitas' => ['required', 'integer', 'min:1'],
+            'deskripsi' => ['nullable', 'string'],
+            'status' => ['required', 'in:tersedia,maintenance'],
+            'foto' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'facilities' => ['nullable', 'array'],
+            'facilities.*' => ['exists:facilities,id'],
+        ], [
+            'kode.required' => 'Kode ruangan wajib diisi.',
+            'kode.unique' => 'Kode ruangan ini sudah digunakan.',
+            'nama.required' => 'Nama ruangan wajib diisi.',
+            'gedung.required' => 'Gedung wajib diisi.',
+            'lantai.required' => 'Lantai wajib diisi.',
+            'kapasitas.required' => 'Kapasitas wajib diisi.',
+            'kapasitas.min' => 'Kapasitas minimal 1 orang.',
+            'foto.image' => 'File foto harus berupa gambar.',
+            'foto.max' => 'Ukuran foto maksimal 2MB.',
         ]);
 
-        return view('admin.rooms.show', compact('room'));
-    }
-
-    public function edit(Room $room): View
-    {
-        $room->load('facilities');
-        $assignedFacilities = $room->facilities->keyBy('id');
-        $facilityEntries = Facility::query()->orderBy('name')->get()
-            ->map(fn (Facility $facility): array => [
-                'facility' => $facility,
-                'selected' => $assignedFacilities->has($facility->id),
-                'jumlah' => $assignedFacilities->get($facility->id)?->pivot->jumlah ?? 1,
-                'kondisi' => $assignedFacilities->get($facility->id)?->pivot->kondisi ?? 'Baik',
-            ]);
-
-        return view('admin.rooms.edit', compact('room', 'facilityEntries'));
-    }
-
-    public function update(Request $request, Room $room): RedirectResponse
-    {
-        $validated = $request->validate($this->rules($room));
-        $validated['is_active'] = $request->boolean('is_active');
-        $photo = $request->file('photo');
-        $facilityData = $validated['facilities'] ?? [];
-        $roomData = Arr::except($validated, ['facilities', 'photo']);
-        $oldPhotoPath = $room->photo_path;
-
-        if ($photo !== null) {
-            $roomData['photo_path'] = $this->storePhoto($photo);
+        if ($request->hasFile('foto')) {
+            $validated['foto'] = $request->file('foto')->store('rooms', 'public');
         }
 
-        DB::transaction(function () use ($room, $roomData, $facilityData): void {
-            $room->update($roomData);
-            $room->facilities()->sync($this->pivotData($facilityData));
-        });
+        $room = Room::create($validated);
 
-        if ($photo !== null && $oldPhotoPath !== null) {
-            Storage::disk('public')->delete($oldPhotoPath);
-        }
-
-        return redirect()->route('admin.rooms.show', $room)
-            ->with('status', 'Data ruangan berhasil diperbarui.');
-    }
-
-    public function destroy(Room $room): RedirectResponse
-    {
-        $photoPath = $room->photo_path;
-        $room->delete();
-
-        if ($photoPath !== null) {
-            Storage::disk('public')->delete($photoPath);
+        if ($request->has('facilities')) {
+            $room->facilities()->sync($request->facilities);
         }
 
         return redirect()->route('admin.rooms.index')
-            ->with('status', 'Data ruangan berhasil dihapus.');
+            ->with('success', "Ruangan '{$room->nama}' berhasil ditambahkan.");
     }
 
-    /**
-     * @return array<string, array<int, string|ValidationRule|\Illuminate\Contracts\Validation\Rule>>
-     */
-    private function rules(?Room $room = null): array
+    public function edit(Room $room)
     {
-        return [
-            'code' => ['required', 'string', 'max:30', Rule::unique('rooms', 'code')->ignore($room)],
-            'name' => ['required', 'string', 'max:255'],
-            'building' => ['required', 'string', 'max:255'],
-            'floor' => ['nullable', 'string', 'max:30'],
-            'capacity' => ['required', 'integer', 'min:1', 'max:65535'],
-            'description' => ['nullable', 'string'],
-            'is_active' => ['nullable', 'boolean'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        $room->load('facilities');
+        $facilities = Facility::orderBy('nama_fasilitas')->get();
+
+        return view('admin.rooms.edit', compact('room', 'facilities'));
+    }
+
+    public function update(Request $request, Room $room)
+    {
+        $validated = $request->validate([
+            'kode' => ['required', 'string', 'max:50', Rule::unique('rooms', 'kode')->ignore($room->id)],
+            'nama' => ['required', 'string', 'max:255'],
+            'gedung' => ['required', 'string', 'max:255'],
+            'lantai' => ['required', 'integer', 'min:1'],
+            'kapasitas' => ['required', 'integer', 'min:1'],
+            'deskripsi' => ['nullable', 'string'],
+            'status' => ['required', 'in:tersedia,maintenance'],
+            'foto' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
             'facilities' => ['nullable', 'array'],
-            'facilities.*.facility_id' => ['required', 'integer', 'distinct', 'exists:facilities,id'],
-            'facilities.*.jumlah' => ['required', 'integer', 'min:1'],
-            'facilities.*.kondisi' => ['required', 'string', 'max:100'],
-        ];
-    }
+            'facilities.*' => ['exists:facilities,id'],
+        ], [
+            'kode.required' => 'Kode ruangan wajib diisi.',
+            'kode.unique' => 'Kode ruangan ini sudah digunakan.',
+            'nama.required' => 'Nama ruangan wajib diisi.',
+            'gedung.required' => 'Gedung wajib diisi.',
+            'lantai.required' => 'Lantai wajib diisi.',
+            'kapasitas.required' => 'Kapasitas wajib diisi.',
+            'foto.image' => 'File foto harus berupa gambar.',
+            'foto.max' => 'Ukuran foto maksimal 2MB.',
+        ]);
 
-    /**
-     * @param  array<int, array{facility_id: int|string, jumlah: int|string, kondisi: string}>  $facilities
-     * @return array<int, array{jumlah: int, kondisi: string}>
-     */
-    private function pivotData(array $facilities): array
-    {
-        $pivotData = [];
-
-        foreach ($facilities as $facility) {
-            $pivotData[(int) $facility['facility_id']] = [
-                'jumlah' => (int) $facility['jumlah'],
-                'kondisi' => $facility['kondisi'],
-            ];
+        if ($request->hasFile('foto')) {
+            if ($room->foto && Storage::disk('public')->exists($room->foto)) {
+                Storage::disk('public')->delete($room->foto);
+            }
+            $validated['foto'] = $request->file('foto')->store('rooms', 'public');
         }
 
-        return $pivotData;
+        $room->update($validated);
+
+        $room->facilities()->sync($request->input('facilities', []));
+
+        return redirect()->route('admin.rooms.index')
+            ->with('success', "Data ruangan '{$room->nama}' berhasil diperbarui.");
     }
 
-    private function storePhoto(UploadedFile $photo): string
+    public function destroy(Room $room)
     {
-        $path = $photo->store('rooms', 'public');
-
-        if ($path === false) {
-            throw new RuntimeException('Foto ruangan gagal disimpan ke disk publik.');
+        // Aturan: Hapus ruangan diblokir jika masih punya booking aktif
+        if ($room->hasActiveBookings()) {
+            return back()->with('error', "Ruangan '{$room->nama}' tidak dapat dihapus karena masih memiliki peminjaman aktif yang menunggu atau disetujui.");
         }
 
-        return $path;
+        if ($room->foto && Storage::disk('public')->exists($room->foto)) {
+            Storage::disk('public')->delete($room->foto);
+        }
+
+        $room->facilities()->detach();
+        $room->delete();
+
+        return redirect()->route('admin.rooms.index')
+            ->with('success', "Ruangan '{$room->nama}' berhasil dihapus.");
+    }
+
+    public function toggleStatus(Room $room)
+    {
+        $newStatus = $room->status === 'tersedia' ? 'maintenance' : 'tersedia';
+        $room->update(['status' => $newStatus]);
+
+        $statusLabel = $newStatus === 'tersedia' ? 'Tersedia' : 'Maintenance';
+
+        return back()->with('success', "Status ruangan '{$room->nama}' berhasil diubah menjadi {$statusLabel}.");
     }
 }

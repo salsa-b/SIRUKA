@@ -17,10 +17,10 @@ services:
       APP_TIMEZONE: Asia/Jakarta
       LOG_CHANNEL: stderr
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      DB_CONNECTION: mysql
+      DB_CONNECTION: pgsql
       DB_HOST: db
-      DB_PORT: 3306
-      DB_DATABASE: ${DB_DATABASE:-siruka}
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-siruka_docker}
       DB_USERNAME: ${DB_USERNAME:-siruka_user}
       DB_PASSWORD: ${DB_PASSWORD:-siruka_secret}
       SESSION_DRIVER: database
@@ -69,20 +69,19 @@ services:
       - siruka_net
 
   db:
-    image: mysql:8.0
+    image: postgres:16-alpine
     container_name: siruka_db
     restart: unless-stopped
     # Port database sengaja TIDAK di-expose ke host agar hanya dapat diakses di dalam siruka_net
     environment:
-      MYSQL_DATABASE: ${DB_DATABASE:-siruka}
-      MYSQL_USER: ${DB_USERNAME:-siruka_user}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-siruka_secret}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-siruka_root_secret}
+      POSTGRES_DB: ${DB_DATABASE:-siruka_docker}
+      POSTGRES_USER: ${DB_USERNAME:-siruka_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-siruka_secret}
       TZ: Asia/Jakarta
     volumes:
-      - db_data:/var/lib/mysql
+      - db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-siruka_user} -d $${POSTGRES_DB:-siruka_docker}"]
       interval: 10s
       timeout: 5s
       retries: 10

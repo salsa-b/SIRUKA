@@ -4,76 +4,120 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\Room;
+use App\Models\RoomSchedule;
 use Illuminate\Http\Request;
 
 class BookingController extends Controller
 {
     public function index(Request $request)
     {
-        $status = $request->query('status');
+        $query = Booking::with(['user', 'room']);
 
-        $bookings = Booking::with(['user', 'room'])
-            ->when($status, fn ($query) => $query->where('status', $status))
-            ->latest()
-            ->paginate(12)
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('tanggal')) {
+            $query->where('tanggal', $request->tanggal);
+        }
+
+        if ($request->filled('room_id')) {
+            $query->where('room_id', $request->room_id);
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('keperluan', 'like', "%{$search}%")
+                    ->orWhereHas('user', function ($u) use ($search) {
+                        $u->where('name', 'like', "%{$search}%")
+                            ->orWhere('nim_nip', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('room', function ($r) use ($search) {
+                        $r->where('nama', 'like', "%{$search}%")
+                            ->orWhere('kode', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        $bookings = $query->orderBy('tanggal', 'desc')
+            ->orderBy('jam_mulai', 'desc')
+            ->paginate(10)
             ->withQueryString();
 
-        return view('admin.bookings.index', compact('bookings', 'status'));
-    }
+        $rooms = Room::orderBy('nama')->get();
 
-    public function show(Booking $booking)
-    {
-        $booking->load(['user', 'room']);
-
-        return view('admin.bookings.show', compact('booking'));
+        return view('admin.bookings.index', compact('bookings', 'rooms'));
     }
 
     public function approve(Booking $booking)
     {
-        if ($booking->status !== 'pending') {
-            return back()->withErrors(['status' => 'Hanya pengajuan berstatus pending yang dapat disetujui.']);
+        // Check if room is in maintenance
+        if ($booking->room->status === 'maintenance') {
+            return back()->with('error', "Persetujuan gagal: Ruangan '{$booking->room->nama}' saat ini berstatus Maintenance.");
         }
 
-        // Validasi ulang agar tidak ada dua pengajuan di slot yang sama disetujui bersamaan
-        $conflict = Booking::where('room_id', $booking->room_id)
-            ->whereDate('tanggal_pinjam', $booking->tanggal_pinjam)
-            ->where('status', 'approved')
-            ->where('id', '!=', $booking->id)
-            ->where(function ($query) use ($booking) {
-                $query->where('jam_mulai', '<', $booking->jam_selesai)
-                      ->where('jam_selesai', '>', $booking->jam_mulai);
-            })
-            ->exists();
+        // Check conflict with existing approved bookings
+        if (RoomSchedule::hasConflict($booking->room_id, $booking->tanggal->toDateString(), $booking->jam_mulai, $booking->jam_selesai)) {
+            return back()->with('error', 'Persetujuan gagal: waktu pengajuan bentrok dengan jadwal kuliah rutin ruangan.');
+        }
 
-        if ($conflict) {
-            return back()->withErrors(['status' => 'Gagal menyetujui: sudah ada peminjaman lain yang disetujui pada slot waktu tersebut.']);
+        if (Booking::hasConflict($booking->room_id, $booking->tanggal->toDateString(), $booking->jam_mulai, $booking->jam_selesai, $booking->id)) {
+            return back()->with('error', 'Persetujuan gagal: Terdapat jadwal booking lain yang telah disetujui pada ruangan, tanggal, dan rentang jam tersebut (Jadwal Bentrok).');
         }
 
         $booking->update([
-            'status'           => 'approved',
+            'status' => 'disetujui',
             'alasan_penolakan' => null,
         ]);
 
-        return back()->with('success', 'Pengajuan peminjaman ruangan telah disetujui.');
+        return back()->with('success', "Pengajuan booking untuk '{$booking->room->nama}' berhasil disetujui.");
+    }
+
+    public function show(Booking $booking)
+    {
+        $booking->load(['user', 'room.facilities']);
+
+        return view('admin.bookings.show', compact('booking'));
+    }
+
+    public function cetak(Booking $booking)
+    {
+        $booking->load(['user', 'room.facilities']);
+
+        return view('admin.bookings.cetak', compact('booking'));
+    }
+
+    public function showRejectForm(Booking $booking)
+    {
+        $booking->load(['user', 'room']);
+
+        return view('admin.bookings.reject', compact('booking'));
     }
 
     public function reject(Request $request, Booking $booking)
     {
-        if ($booking->status !== 'pending') {
-            return back()->withErrors(['status' => 'Hanya pengajuan berstatus pending yang dapat ditolak.']);
-        }
-
         $validated = $request->validate([
-            'alasan_penolakan' => ['required', 'string', 'max:500'],
+            'alasan_penolakan' => ['required', 'string', 'min:5', 'max:500'],
         ], [
-            'alasan_penolakan.required' => 'Alasan penolakan wajib diisi.',
+            'alasan_penolakan.required' => 'Wajib mengisi alasan penolakan booking.',
+            'alasan_penolakan.min' => 'Alasan penolakan minimal 5 karakter.',
         ]);
 
         $booking->update([
-            'status'           => 'rejected',
+            'status' => 'ditolak',
             'alasan_penolakan' => $validated['alasan_penolakan'],
         ]);
 
-        return back()->with('success', 'Pengajuan peminjaman ruangan telah ditolak.');
+        return redirect()->route('admin.bookings.index')
+            ->with('success', "Pengajuan booking untuk '{$booking->room->nama}' telah ditolak dengan alasan yang tercatat.");
+    }
+
+    public function destroy(Booking $booking)
+    {
+        $booking->delete();
+
+        return back()->with('success', 'Data peminjaman berhasil dihapus.');
     }
 }

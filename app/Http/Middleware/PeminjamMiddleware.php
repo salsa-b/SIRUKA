@@ -8,14 +8,17 @@ use Symfony\Component\HttpFoundation\Response;
 
 class PeminjamMiddleware
 {
+    /**
+     * Handle an incoming request.
+     */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user()) {
-            return redirect()->route('login');
+        if (! auth()->check()) {
+            return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu.');
         }
 
-        if (! $request->user()->isPeminjam()) {
-            abort(403, 'Akses ditolak. Halaman ini khusus Peminjam SIRUKA.');
+        if (! in_array(auth()->user()->role, ['peminjam', 'user'])) {
+            return redirect()->route('admin.dashboard');
         }
 
         return $next($request);

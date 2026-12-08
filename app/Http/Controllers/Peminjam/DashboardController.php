@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Peminjam;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Room;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
@@ -12,21 +13,32 @@ class DashboardController extends Controller
     public function index()
     {
         $userId = Auth::id();
+        $today = Carbon::today()->toDateString();
 
         $stats = [
-            'total_bookings'    => Booking::where('user_id', $userId)->count(),
-            'pending_bookings'  => Booking::where('user_id', $userId)->where('status', 'pending')->count(),
-            'approved_bookings' => Booking::where('user_id', $userId)->where('status', 'approved')->count(),
-            'rejected_bookings' => Booking::where('user_id', $userId)->where('status', 'rejected')->count(),
-            'available_rooms'   => Room::where('is_active', true)->count(),
+            'menunggu' => Booking::where('user_id', $userId)->where('status', 'menunggu')->count(),
+            'disetujui' => Booking::where('user_id', $userId)->where('status', 'disetujui')->count(),
+            'ditolak' => Booking::where('user_id', $userId)->where('status', 'ditolak')->count(),
+            'total' => Booking::where('user_id', $userId)->count(),
         ];
 
-        $recentBookings = Booking::with('room')
+        $upcomingBookings = Booking::with('room')
             ->where('user_id', $userId)
-            ->latest()
+            ->where('tanggal', '>=', $today)
+            ->whereIn('status', ['disetujui', 'menunggu'])
+            ->orderBy('tanggal', 'asc')
+            ->orderBy('jam_mulai', 'asc')
             ->take(5)
             ->get();
 
-        return view('peminjam.dashboard', compact('stats', 'recentBookings'));
+        $recentBookings = Booking::with('room')
+            ->where('user_id', $userId)
+            ->orderBy('created_at', 'desc')
+            ->take(5)
+            ->get();
+
+        $availableRoomsCount = Room::where('status', 'tersedia')->count();
+
+        return view('peminjam.dashboard', compact('stats', 'upcomingBookings', 'recentBookings', 'availableRoomsCount'));
     }
 }

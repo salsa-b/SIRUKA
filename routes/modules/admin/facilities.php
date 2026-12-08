@@ -3,9 +3,6 @@
 use App\Http\Controllers\Admin\FacilityController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth')
-    ->prefix('admin')
-    ->name('admin.')
-    ->group(function (): void {
-        Route::resource('facilities', FacilityController::class);
-    });
+Route::resource('facilities', FacilityController::class)->except(['create', 'show']);
+Route::post('facilities/inventory', [FacilityController::class, 'inventory'])->name('facilities.inventory');
+Route::delete('facilities/inventory/{room}/{facility}', [FacilityController::class, 'destroyInventory'])->name('facilities.inventory.destroy');

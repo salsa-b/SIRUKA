@@ -58,6 +58,7 @@ class UserController extends Controller
             'password.min' => 'Password minimal 6 karakter.',
         ]);
 
+        $validated['role'] = $validated['role'] === 'user' ? 'peminjam' : $validated['role'];
         $validated['password'] = Hash::make($validated['password']);
 
         User::create($validated);
@@ -86,6 +87,8 @@ class UserController extends Controller
             'email.unique' => 'Email telah terdaftar.',
             'password.min' => 'Password minimal 6 karakter.',
         ]);
+
+        $validated['role'] = $validated['role'] === 'user' ? 'peminjam' : $validated['role'];
 
         if (! empty($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);

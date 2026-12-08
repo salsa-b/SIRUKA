@@ -111,4 +111,18 @@ class Booking extends Model
             default => ucfirst($this->status),
         };
     }
+
+    /**
+     * Tailwind badge classes for booking status.
+     */
+    public function getStatusBadgeClassAttribute(): string
+    {
+        return match ($this->status) {
+            'disetujui' => 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+            'menunggu' => 'bg-amber-100 text-amber-800 border border-amber-200',
+            'ditolak' => 'bg-rose-100 text-rose-800 border border-rose-200',
+            'dibatalkan' => 'bg-slate-100 text-slate-600 border border-slate-200',
+            default => 'bg-slate-100 text-slate-700 border border-slate-200',
+        };
+    }
 }

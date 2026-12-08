@@ -1,77 +1,231 @@
 @extends('layouts.admin')
 
 @section('title', 'Inventaris Fasilitas')
+@section('page_title', 'Inventaris Fasilitas')
 
 @section('content')
 @php
     $inventoryItems = $facilities->flatMap(fn ($facility) => $facility->rooms->map(fn ($room) => ['facility' => $facility, 'room' => $room]));
     $totalUnits = $inventoryItems->sum(fn ($item) => $item['room']->pivot->jumlah);
     $goodUnits = $inventoryItems->filter(fn ($item) => $item['room']->pivot->kondisi === 'baik')->sum(fn ($item) => $item['room']->pivot->jumlah);
-    $repairUnits = $inventoryItems->filter(fn ($item) => $item['room']->pivot->kondisi === 'perlu perbaikan' || $item['room']->pivot->kondisi === 'rusak ringan')->sum(fn ($item) => $item['room']->pivot->jumlah);
+    $repairUnits = $inventoryItems->filter(fn ($item) => in_array($item['room']->pivot->kondisi, ['perlu perbaikan', 'rusak ringan'], true))->sum(fn ($item) => $item['room']->pivot->jumlah);
     $brokenUnits = $inventoryItems->filter(fn ($item) => $item['room']->pivot->kondisi === 'rusak berat')->sum(fn ($item) => $item['room']->pivot->jumlah);
 @endphp
-<div class="space-y-6">
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        @foreach([['Total Aset', $totalUnits], ['Baik', $goodUnits], ['Perlu Perbaikan', $repairUnits], ['Rusak', $brokenUnits]] as [$label, $value])
-            <div class="inventory-stat rounded-2xl p-5 text-white shadow-sm"><p class="text-xs font-semibold uppercase tracking-wide">{{ $label }}</p><p class="mt-2 text-3xl font-black">{{ $value }}</p><p class="mt-1 text-xs">Unit inventaris tercatat</p></div>
-        @endforeach
+<div class="space-y-8">
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div>
+            <p class="siruka-page-eyebrow">Master Data</p>
+            <h1 class="siruka-page-title">Inventaris Fasilitas</h1>
+            <p class="siruka-page-subtitle">Pantau distribusi aset, kondisi perangkat, dan inventaris fasilitas di setiap ruangan.</p>
+        </div>
+        <button type="button" onclick="openInventoryModal()" class="siruka-primary-button self-start sm:self-auto">
+            + Tambah Fasilitas
+        </button>
     </div>
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="inventory-toolbar">
-            <form method="GET" class="inventory-filters">
-                <label class="text-xs font-bold text-slate-600">Cari Fasilitas
-                    <input name="search" value="{{ request('search') }}" placeholder="Nama atau kategori fasilitas" class="mt-1 w-full">
-                </label>
-                <label class="text-xs font-bold text-slate-600">Filter Ruangan
-                    <select name="room_id" class="mt-1 w-full"><option value="">Semua ruangan</option>@foreach($rooms as $room)<option value="{{ $room->id }}" @selected($selectedRoom === $room->id)>{{ $room->nama }}</option>@endforeach</select>
-                </label>
-                <button class="siruka-primary-button rounded-lg px-4 py-2.5 text-sm font-bold">Cari</button>
-            </form>
-            <button type="button" onclick="openInventoryModal()" class="siruka-primary-button rounded-lg px-4 py-2.5 text-sm font-bold">+ Tambah Fasilitas</button>
-        </div>
-    </section>
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <article class="admin-stat-card">
+            <p>Total Aset</p>
+            <strong class="text-blue-700">{{ $totalUnits }}</strong>
+            <span>Unit inventaris tercatat</span>
+        </article>
+        <article class="admin-stat-card">
+            <p>Kondisi Baik</p>
+            <strong class="text-emerald-600">{{ $goodUnits }}</strong>
+            <span>Siap digunakan</span>
+        </article>
+        <article class="admin-stat-card">
+            <p>Perlu Perbaikan</p>
+            <strong class="text-amber-600">{{ $repairUnits }}</strong>
+            <span>Rusak ringan / perlu servis</span>
+        </article>
+        <article class="admin-stat-card">
+            <p>Rusak Berat</p>
+            <strong class="text-rose-600">{{ $brokenUnits }}</strong>
+            <span>Tidak layak pakai</span>
+        </article>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <form method="GET" action="{{ route('admin.facilities.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+                <label class="siruka-label">Cari Fasilitas</label>
+                <input name="search" value="{{ request('search') }}" placeholder="Nama fasilitas atau barang..." class="siruka-field">
+            </div>
+            <div>
+                <label class="siruka-label">Filter Ruangan</label>
+                <select name="room_id" class="siruka-field">
+                    <option value="">Semua Ruangan</option>
+                    @foreach($rooms as $room)
+                        <option value="{{ $room->id }}" @selected($selectedRoom === $room->id)>{{ $room->nama }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="siruka-label">Kondisi</label>
+                <select name="kondisi" class="siruka-field">
+                    <option value="">Semua Kondisi</option>
+                    <option value="baik" @selected(request('kondisi') === 'baik')>Baik</option>
+                    <option value="rusak ringan" @selected(request('kondisi') === 'rusak ringan')>Rusak Ringan</option>
+                    <option value="perlu perbaikan" @selected(request('kondisi') === 'perlu perbaikan')>Perlu Perbaikan</option>
+                    <option value="rusak berat" @selected(request('kondisi') === 'rusak berat')>Rusak Berat</option>
+                </select>
+            </div>
+            <div class="flex items-end gap-2">
+                <button type="submit" class="siruka-primary-button flex-1">Cari</button>
+                @if(request()->hasAny(['search', 'room_id', 'kondisi', 'tahun']))
+                    <a href="{{ route('admin.facilities.index') }}" class="siruka-secondary-button">Reset</a>
+                @endif
+            </div>
+        </form>
+    </div>
 
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="px-4 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Daftar Inventaris Ruangan</h2>
+                <p class="text-xs text-slate-500 mt-0.5 tabular-nums">{{ $inventoryItems->count() }} item pada halaman ini</p>
+            </div>
+        </div>
         <div class="overflow-x-auto">
-            <table class="inventory-table w-full min-w-[1050px] text-left text-sm">
-                <thead class="text-xs uppercase tracking-wide"><tr><th class="p-4">Kode</th><th class="p-4">Nama Barang</th><th class="p-4">No. Inventaris</th><th class="p-4">Tahun</th><th class="p-4">Jml</th><th class="p-4">Ruangan</th><th class="p-4">Kondisi</th><th class="p-4">Keterangan</th><th class="p-4">Laporan</th><th class="p-4">Aksi</th></tr></thead>
-                <tbody class="divide-y divide-slate-100">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr>
+                        <th class="px-4 py-4">Kode</th>
+                        <th class="px-4 py-4">Nama Barang</th>
+                        <th class="px-4 py-4">No. Inventaris</th>
+                        <th class="px-4 py-4">Tahun</th>
+                        <th class="px-4 py-4">Jml</th>
+                        <th class="px-4 py-4">Ruangan</th>
+                        <th class="px-4 py-4">Kondisi</th>
+                        <th class="px-4 py-4">Keterangan</th>
+                        <th class="px-4 py-4 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
                     @forelse($inventoryItems as $item)
                         @php($inventoryRoom = $item['room'])
                         @php($facility = $item['facility'])
                         @continue(request('tahun') && (string) $inventoryRoom->pivot->tahun !== (string) request('tahun'))
                         @php($inventoryData = ['facility_id' => $facility->id, 'nama_fasilitas' => $facility->nama_fasilitas, 'room_id' => $inventoryRoom->id, 'kode_barang' => $inventoryRoom->pivot->kode_barang, 'nomor_inventaris' => $inventoryRoom->pivot->nomor_inventaris, 'tahun' => $inventoryRoom->pivot->tahun, 'jumlah' => $inventoryRoom->pivot->jumlah, 'kondisi' => $inventoryRoom->pivot->kondisi, 'catatan' => $inventoryRoom->pivot->catatan])
-                        <tr class="hover:bg-blue-50/40"><td class="p-4 text-slate-600">{{ $inventoryRoom->pivot->kode_barang ?: $inventoryRoom->kode }}</td><td class="p-4 font-semibold text-slate-900">{{ $facility->nama_fasilitas }}</td><td class="p-4 text-slate-600">{{ $inventoryRoom->pivot->nomor_inventaris ?: '—' }}</td><td class="p-4">{{ $inventoryRoom->pivot->tahun ?: '—' }}</td><td class="p-4 font-bold">{{ $inventoryRoom->pivot->jumlah }}</td><td class="p-4">{{ $inventoryRoom->nama }}</td><td class="p-4"><span class="inventory-condition inventory-condition--{{ str_replace(' ', '-', $inventoryRoom->pivot->kondisi) }}">{{ strtoupper($inventoryRoom->pivot->kondisi) }}</span></td><td class="p-4 text-slate-500">{{ $inventoryRoom->pivot->catatan ?: '—' }}</td><td class="p-4 text-slate-400">—</td><td class="p-4"><div class="flex items-center gap-2"><button type="button" class="inventory-action" data-view-inventory="{{ json_encode($inventoryData) }}">Lihat</button><button type="button" class="inventory-action" data-edit-inventory="{{ json_encode($inventoryData) }}">Edit</button><form action="{{ route('admin.facilities.inventory.destroy', [$inventoryRoom, $facility]) }}" method="POST" onsubmit="return confirm('Hapus aset ini dari ruangan?')">@csrf @method('DELETE')<button class="inventory-action" type="submit">Hapus</button></form></div></td></tr>
+                        <tr class="transition-colors">
+                            <td class="px-4 py-4 whitespace-nowrap">
+                                <span class="inline-block font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">{{ $inventoryRoom->pivot->kode_barang ?: $inventoryRoom->kode }}</span>
+                            </td>
+                            <td class="px-4 py-4 font-semibold text-slate-900">{{ $facility->nama_fasilitas }}</td>
+                            <td class="px-4 py-4 text-xs text-slate-600 tabular-nums">{{ $inventoryRoom->pivot->nomor_inventaris ?: '—' }}</td>
+                            <td class="px-4 py-4 text-xs text-slate-600 tabular-nums">{{ $inventoryRoom->pivot->tahun ?: '—' }}</td>
+                            <td class="px-4 py-4 font-bold text-slate-900 tabular-nums">{{ $inventoryRoom->pivot->jumlah }}</td>
+                            <td class="px-4 py-4 text-slate-700 font-medium">{{ $inventoryRoom->nama }}</td>
+                            <td class="px-4 py-4 whitespace-nowrap">
+                                <span class="inventory-condition inventory-condition--{{ str_replace(' ', '-', $inventoryRoom->pivot->kondisi) }}">
+                                    {{ ucwords($inventoryRoom->pivot->kondisi) }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-4 text-xs text-slate-500 max-w-xs">{{ $inventoryRoom->pivot->catatan ?: '—' }}</td>
+                            <td class="px-4 py-4 text-right whitespace-nowrap">
+                                <div class="room-actions">
+                                    <button type="button" class="siruka-pill siruka-pill-slate" data-view-inventory="{{ json_encode($inventoryData) }}">Lihat</button>
+                                    <button type="button" class="siruka-pill siruka-pill-blue" data-edit-inventory="{{ json_encode($inventoryData) }}">Edit</button>
+                                    <form action="{{ route('admin.facilities.inventory.destroy', [$inventoryRoom, $facility]) }}" method="POST" onsubmit="return confirm('Hapus aset ini dari ruangan?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="siruka-pill siruka-pill-rose" type="submit">Hapus</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
                     @empty
-                        <tr><td colspan="10" class="p-10 text-center text-slate-500">Belum ada inventaris untuk filter ini.</td></tr>
+                        <tr>
+                            <td colspan="9" class="px-6 py-12 text-center text-sm text-slate-500">Belum ada data inventaris untuk filter ini.</td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        <div class="border-t border-slate-100 p-4">{{ $facilities->links() }}</div>
+        @if($facilities->hasPages())
+            <div class="border-t border-slate-200 px-4 py-4">{{ $facilities->links() }}</div>
+        @endif
     </section>
 
     <dialog id="inventory-modal" class="siruka-modal">
-        <div class="siruka-modal__header"><div><h2 id="inventory-modal-title" class="text-lg font-bold text-slate-900">Tambah Fasilitas</h2><p class="text-sm text-slate-500">Isi data barang, ruangan, dan kondisinya.</p></div><button type="button" class="siruka-modal__close" onclick="this.closest('dialog').close()" aria-label="Tutup">&times;</button></div>
-        <form action="{{ route('admin.facilities.inventory') }}" method="POST" class="mt-5 grid gap-3 sm:grid-cols-2">
+        <div class="siruka-modal__header">
+            <div>
+                <h2 id="inventory-modal-title" class="text-base font-bold text-slate-900">Tambah Fasilitas</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Isi data barang, ruangan penempatan, jumlah unit, dan kondisinya.</p>
+            </div>
+            <button type="button" class="siruka-modal__close" onclick="this.closest('dialog').close()" aria-label="Tutup">&times;</button>
+        </div>
+        <form action="{{ route('admin.facilities.inventory') }}" method="POST" class="mt-5 grid gap-4 sm:grid-cols-2">
             @csrf
-            <select id="inventory-room" name="room_id" required class="rounded-xl border-slate-300 text-sm"><option value="">Pilih ruangan</option>@foreach($rooms as $room)<option value="{{ $room->id }}" @selected($selectedRoom === $room->id)>{{ $room->nama }}</option>@endforeach</select>
             <input id="inventory-facility-id" type="hidden" name="facility_id">
-            <input id="inventory-facility-name" name="nama_fasilitas" required maxlength="255" placeholder="Nama fasilitas / barang" class="rounded-xl border-slate-300 text-sm sm:col-span-2">
-            <input id="inventory-code" name="kode_barang" maxlength="50" placeholder="Kode barang / kode meja" class="rounded-xl border-slate-300 text-sm">
-            <input id="inventory-number" name="nomor_inventaris" maxlength="100" placeholder="Nomor inventaris" class="rounded-xl border-slate-300 text-sm">
-            <input id="inventory-year" type="number" name="tahun" min="1900" max="2100" placeholder="Tahun perolehan" class="rounded-xl border-slate-300 text-sm">
-            <input id="inventory-quantity" type="number" name="jumlah" min="1" value="1" required placeholder="Jumlah unit" class="rounded-xl border-slate-300 text-sm">
-            <select id="inventory-condition" name="kondisi" required class="rounded-xl border-slate-300 text-sm"><option value="baik">Baik</option><option value="rusak ringan">Rusak ringan</option><option value="perlu perbaikan">Perlu perbaikan</option><option value="rusak berat">Rusak berat</option></select>
-            <input id="inventory-note" name="catatan" maxlength="1000" placeholder="Keterangan" class="rounded-xl border-slate-300 text-sm">
-            <div class="mt-2 flex justify-end gap-2 sm:col-span-2"><button type="button" class="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600" onclick="this.closest('dialog').close()">Batal</button><button class="siruka-primary-button rounded-lg px-4 py-2 text-sm font-bold">Simpan Fasilitas</button></div>
+            <div class="sm:col-span-2">
+                <label for="inventory-facility-name" class="siruka-label">Nama Fasilitas / Barang <span class="text-rose-500">*</span></label>
+                <input id="inventory-facility-name" name="nama_fasilitas" required maxlength="255" placeholder="Contoh: Proyektor & Screen LCD 4K">
+            </div>
+            <div>
+                <label for="inventory-room" class="siruka-label">Ruangan Penempatan <span class="text-rose-500">*</span></label>
+                <select id="inventory-room" name="room_id" required>
+                    <option value="">Pilih ruangan</option>
+                    @foreach($rooms as $room)
+                        <option value="{{ $room->id }}" @selected($selectedRoom === $room->id)>{{ $room->nama }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="inventory-condition" class="siruka-label">Kondisi <span class="text-rose-500">*</span></label>
+                <select id="inventory-condition" name="kondisi" required>
+                    <option value="baik">Baik</option>
+                    <option value="rusak ringan">Rusak Ringan</option>
+                    <option value="perlu perbaikan">Perlu Perbaikan</option>
+                    <option value="rusak berat">Rusak Berat</option>
+                </select>
+            </div>
+            <div>
+                <label for="inventory-code" class="siruka-label">Kode Barang</label>
+                <input id="inventory-code" name="kode_barang" maxlength="50" placeholder="Contoh: BRG-001">
+            </div>
+            <div>
+                <label for="inventory-number" class="siruka-label">Nomor Inventaris</label>
+                <input id="inventory-number" name="nomor_inventaris" maxlength="100" placeholder="Contoh: INV/ILKOM/2026/01">
+            </div>
+            <div>
+                <label for="inventory-year" class="siruka-label">Tahun Perolehan</label>
+                <input id="inventory-year" type="number" name="tahun" min="1900" max="2100" placeholder="Contoh: 2025">
+            </div>
+            <div>
+                <label for="inventory-quantity" class="siruka-label">Jumlah Unit <span class="text-rose-500">*</span></label>
+                <input id="inventory-quantity" type="number" name="jumlah" min="1" value="1" required>
+            </div>
+            <div class="sm:col-span-2">
+                <label for="inventory-note" class="siruka-label">Keterangan / Catatan</label>
+                <input id="inventory-note" name="catatan" maxlength="1000" placeholder="Catatan tambahan kondisi barang (opsional)">
+            </div>
+            <div class="pt-3 border-t border-slate-100 flex justify-end gap-2 sm:col-span-2">
+                <button type="button" class="siruka-secondary-button" onclick="this.closest('dialog').close()">Batal</button>
+                <button type="submit" class="siruka-primary-button">Simpan Fasilitas</button>
+            </div>
         </form>
     </dialog>
 
     <dialog id="inventory-view-modal" class="siruka-modal siruka-modal--small">
-        <div class="siruka-modal__header"><h2 class="text-lg font-bold text-slate-900">Detail Fasilitas</h2><button type="button" class="siruka-modal__close" onclick="this.closest('dialog').close()" aria-label="Tutup">&times;</button></div>
-        <dl class="inventory-details mt-5 grid grid-cols-2 gap-3 text-sm"><dt>Nama fasilitas</dt><dd data-detail="nama_fasilitas"></dd><dt>Kode barang</dt><dd data-detail="kode_barang"></dd><dt>No. inventaris</dt><dd data-detail="nomor_inventaris"></dd><dt>Tahun</dt><dd data-detail="tahun"></dd><dt>Jumlah</dt><dd data-detail="jumlah"></dd><dt>Ruangan</dt><dd data-detail="room_name"></dd><dt>Kondisi</dt><dd data-detail="kondisi"></dd><dt>Keterangan</dt><dd data-detail="catatan"></dd></dl>
+        <div class="siruka-modal__header">
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Detail Fasilitas</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Rincian inventaris barang di ruangan.</p>
+            </div>
+            <button type="button" class="siruka-modal__close" onclick="this.closest('dialog').close()" aria-label="Tutup">&times;</button>
+        </div>
+        <dl class="inventory-details mt-5 grid grid-cols-2 gap-4 text-sm">
+            <div class="col-span-2"><dt>Nama Fasilitas</dt><dd data-detail="nama_fasilitas" class="mt-0.5"></dd></div>
+            <div><dt>Kode Barang</dt><dd data-detail="kode_barang" class="mt-0.5"></dd></div>
+            <div><dt>No. Inventaris</dt><dd data-detail="nomor_inventaris" class="mt-0.5"></dd></div>
+            <div><dt>Tahun</dt><dd data-detail="tahun" class="mt-0.5 tabular-nums"></dd></div>
+            <div><dt>Jumlah</dt><dd data-detail="jumlah" class="mt-0.5 tabular-nums"></dd></div>
+            <div><dt>Ruangan</dt><dd data-detail="room_name" class="mt-0.5"></dd></div>
+            <div><dt>Kondisi</dt><dd data-detail="kondisi" class="mt-0.5 capitalize"></dd></div>
+            <div class="col-span-2"><dt>Keterangan</dt><dd data-detail="catatan" class="mt-0.5 font-normal text-slate-700"></dd></div>
+        </dl>
     </dialog>
 </div>
 <script>

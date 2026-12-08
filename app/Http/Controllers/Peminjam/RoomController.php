@@ -3,113 +3,116 @@
 namespace App\Http\Controllers\Peminjam;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
 use App\Models\Facility;
 use App\Models\Room;
-use App\Models\RoomSchedule;
-use Illuminate\Database\Eloquent\Collection;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 
 class RoomController extends Controller
 {
-    private const WEEKDAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
-
-    private const OPENS_AT = '07:30';
-
-    private const CLOSES_AT = '17:30';
-
-    public function index(Request $request): View
+    public function index(Request $request)
     {
-        $filters = $request->validate([
-            'q' => ['nullable', 'string', 'max:255'],
-            'kapasitas_min' => ['nullable', 'integer', 'min:1', 'max:65535'],
-            'facility_id' => ['nullable', 'integer', 'exists:facilities,id'],
-        ]);
+        $query = Room::with('facilities');
 
-        $rooms = Room::query()
-            ->where('is_active', true)
-            ->with([
-                'facilities' => fn ($query) => $query->orderBy('name'),
-                'schedules' => fn ($query) => $query
-                    ->whereIn('hari', self::WEEKDAYS)
-                    ->orderBy('hari')
-                    ->orderBy('jam_mulai'),
-            ])
-            ->when($filters['q'] ?? null, function ($query, string $search): void {
-                $query->where(function ($query) use ($search): void {
-                    $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('code', 'like', "%{$search}%")
-                        ->orWhere('building', 'like', "%{$search}%");
-                });
-            })
-            ->when($filters['kapasitas_min'] ?? null, fn ($query, $capacity) => $query->where('capacity', '>=', (int) $capacity))
-            ->when($filters['facility_id'] ?? null, fn ($query, $facilityId) => $query->whereHas('facilities', fn ($query) => $query->whereKey((int) $facilityId)))
-            ->orderBy('building')
-            ->orderBy('name')
-            ->paginate(12)
-            ->withQueryString();
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('nama', 'like', "%{$search}%")
+                    ->orWhere('kode', 'like', "%{$search}%")
+                    ->orWhere('gedung', 'like', "%{$search}%");
+            });
+        }
 
-        $availabilityByRoom = $rooms->getCollection()
-            ->mapWithKeys(fn (Room $room): array => [$room->id => $this->availabilityFor($room->schedules)]);
-        $facilities = Facility::query()->orderBy('name')->get();
+        if ($request->filled('gedung')) {
+            $query->where('gedung', $request->gedung);
+        }
 
-        return view('peminjam.rooms.index', compact('rooms', 'availabilityByRoom', 'facilities'));
+        if ($request->filled('min_kapasitas')) {
+            $query->where('kapasitas', '>=', (int) $request->min_kapasitas);
+        }
+
+        if ($request->filled('facility_id')) {
+            $query->whereHas('facilities', function ($q) use ($request) {
+                $q->where('facilities.id', $request->facility_id);
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        $rooms = $query->orderBy('nama')->paginate(9)->withQueryString();
+        $buildings = Room::distinct()->pluck('gedung')->sort()->values();
+        $facilities = Facility::orderBy('nama_fasilitas')->get();
+
+        return view('peminjam.rooms.index', compact('rooms', 'buildings', 'facilities'));
     }
 
-    public function show(Room $room): View
+    public function show(Request $request, Room $room)
     {
-        abort_unless($room->is_active, 404);
+        $room->load('facilities');
+        $daySchedules = $room->schedules()->where('aktif', true)->orderBy('day_of_week')->orderBy('jam_mulai')->get();
 
-        $room->load([
-            'facilities' => fn ($query) => $query->orderBy('name'),
-            'schedules' => fn ($query) => $query
-                ->whereIn('hari', self::WEEKDAYS)
-                ->orderBy('hari')
-                ->orderBy('jam_mulai'),
-        ]);
-        $availability = $this->availabilityFor($room->schedules);
+        $selectedDate = $request->query('tanggal', Carbon::today()->toDateString());
+        $selectedDaySchedules = $room->schedules()->where('aktif', true)
+            ->where('day_of_week', (int) Carbon::parse($selectedDate)->dayOfWeekIso)
+            ->orderBy('jam_mulai')->get();
 
-        return view('peminjam.rooms.show', compact('room', 'availability'));
+        $approvedBookings = Booking::with('user')
+            ->where('room_id', $room->id)
+            ->where('tanggal', $selectedDate)
+            ->where('status', 'disetujui')
+            ->orderBy('jam_mulai')
+            ->get();
+
+        $pendingBookings = Booking::with('user')
+            ->where('room_id', $room->id)
+            ->where('tanggal', $selectedDate)
+            ->where('status', 'menunggu')
+            ->orderBy('jam_mulai')
+            ->get();
+
+        $upcomingBookings = Booking::with('user:id,name')
+            ->where('room_id', $room->id)
+            ->where('status', 'disetujui')
+            ->where('tanggal', '>=', Carbon::today()->toDateString())
+            ->orderBy('tanggal')
+            ->orderBy('jam_mulai')
+            ->limit(12)
+            ->get();
+
+        return view('peminjam.rooms.show', compact('room', 'selectedDate', 'approvedBookings', 'pendingBookings', 'upcomingBookings', 'daySchedules', 'selectedDaySchedules'));
     }
 
     /**
-     * @param  Collection<int, RoomSchedule>  $schedules
-     * @return array<int, array{hari: string, slots: array<int, array{mulai: string, selesai: string}>}>
+     * JSON Endpoint for checking room availability on a date
      */
-    private function availabilityFor(Collection $schedules): array
+    public function scheduleJson(Request $request, Room $room)
     {
-        $schedulesByDay = $schedules->groupBy('hari');
-        $availability = [];
+        $date = $request->query('tanggal', Carbon::today()->toDateString());
 
-        foreach (self::WEEKDAYS as $day) {
-            $cursor = self::OPENS_AT;
-            $freeSlots = [];
-            $daySchedules = $schedulesByDay->get($day, collect())->sortBy('jam_mulai');
+        $bookings = Booking::where('room_id', $room->id)
+            ->where('tanggal', $date)
+            ->where('status', 'disetujui')
+            ->orderBy('jam_mulai')
+            ->get(['id', 'jam_mulai', 'jam_selesai', 'keperluan']);
 
-            foreach ($daySchedules as $schedule) {
-                $start = max(substr($schedule->jam_mulai, 0, 5), self::OPENS_AT);
-                $end = min(substr($schedule->jam_selesai, 0, 5), self::CLOSES_AT);
+        $fixedSchedules = $room->schedules()->where('aktif', true)
+            ->where('day_of_week', (int) Carbon::parse($date)->dayOfWeekIso)
+            ->orderBy('jam_mulai')->get(['jam_mulai', 'jam_selesai', 'nama_kegiatan', 'jenis']);
 
-                if ($end <= self::OPENS_AT || $start >= self::CLOSES_AT) {
-                    continue;
-                }
-
-                if ($start > $cursor) {
-                    $freeSlots[] = ['mulai' => $cursor, 'selesai' => $start];
-                }
-
-                if ($end > $cursor) {
-                    $cursor = $end;
-                }
-            }
-
-            if ($cursor < self::CLOSES_AT) {
-                $freeSlots[] = ['mulai' => $cursor, 'selesai' => self::CLOSES_AT];
-            }
-
-            $availability[] = ['hari' => $day, 'slots' => $freeSlots];
-        }
-
-        return $availability;
+        return response()->json([
+            'room' => [
+                'id' => $room->id,
+                'nama' => $room->nama,
+                'status' => $room->status,
+                'kapasitas' => $room->kapasitas,
+            ],
+            'tanggal' => $date,
+            'is_maintenance' => $room->status === 'maintenance',
+            'bookings' => $bookings,
+            'fixed_schedules' => $fixedSchedules,
+        ]);
     }
 }

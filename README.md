@@ -1,6 +1,6 @@
 # 🏛️ SIRUKA — Sistem Informasi Peminjaman Ruangan
 
-Aplikasi web berbasis **Laravel 13 (PHP 8.3)** dan **MySQL 8.0** untuk pengelolaan dan peminjaman ruangan kampus yang dikemas menggunakan arsitektur **Docker Multi-Container** berstandar produksi.
+Aplikasi web berbasis **Laravel 13 (PHP 8.3)** dan **PostgreSQL 16** untuk pengelolaan dan peminjaman ruangan kampus yang dikemas menggunakan arsitektur **Docker Multi-Container** berstandar produksi.
 
 ---
 
@@ -14,7 +14,7 @@ Host (:8080) ──► [ nginx (nginx:alpine) ] ──(FastCGI :9000)──► [
                          └───────────── shared volumes (public/storage) ──────┤
                                                                               │ (siruka_net - internal only)
                                                                               ▼
-                                                                  [ db (mysql:8.0) ] ──► volume: db_data
+                                                                  [ db (postgres:16-alpine) ] ──► volume: db_data
 ```
 
 ### Ringkasan Service & Standar Produksi
@@ -23,7 +23,7 @@ Host (:8080) ──► [ nginx (nginx:alpine) ] ──(FastCGI :9000)──► [
 |:---|:---|:---|:---:|:---|
 | **`nginx`** | `siruka_nginx` | `nginx:alpine` | `8080:80` | Web server, Gzip, security headers, cache aset statis, reverse proxy FastCGI ke `app:9000` |
 | **`app`** | `siruka_app` | Multi-Stage `Dockerfile` (`node:20-alpine` → `php:8.3-fpm-alpine`) | *(internal `9000`)* | Berjalan sebagai **non-root user (`www-data`)**, ekstensi PHP lengkap (`pdo_mysql`, `pdo_pgsql`, `mbstring`, `gd`, `bcmath`, `exif`, `pcntl`, `opcache`), `composer --no-dev --optimize-autoloader`, menunggu `db` `service_healthy` |
-| **`db`** | `siruka_db` | `mysql:8.0` | *(tidak diekspos)* | Terisolasi penuh di `siruka_net` (port `3306` tidak dibuka ke host), data persisten di named volume `db_data`, healthcheck via `mysqladmin ping` |
+| **`db`** | `siruka_db` | `postgres:16-alpine` | *(tidak diekspos)* | Terisolasi penuh di `siruka_net` (port `5432` tidak dibuka ke host), data persisten di named volume `db_data`, healthcheck via `pg_isready` |
 
 ---
 
@@ -112,8 +112,8 @@ docker compose logs -f nginx
 # Cek status migrasi Laravel
 docker compose exec app php artisan migrate:status
 
-# Masuk ke MySQL CLI di dalam kontainer db (tanpa expose port ke host)
-docker compose exec db mysql -u siruka_user -psiruka_secret siruka
+# Masuk ke PostgreSQL CLI di dalam kontainer db (tanpa expose port ke host)
+docker compose exec db psql -U siruka_user -d siruka_docker
 
 # Membersihkan cache Laravel setelah perubahan konfigurasi
 docker compose exec app php artisan optimize:clear

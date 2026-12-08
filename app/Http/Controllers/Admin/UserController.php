@@ -4,21 +4,23 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
-use Illuminate\View\View;
 
 class UserController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request)
     {
-        $query = User::query()->latest();
+        $query = User::query();
+
+        if ($request->filled('role')) {
+            $query->where('role', $request->role);
+        }
 
         if ($request->filled('search')) {
-            $search = $request->string('search')->toString();
+            $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
@@ -26,88 +28,96 @@ class UserController extends Controller
             });
         }
 
-        if ($request->filled('role') && in_array($request->string('role')->toString(), [User::ROLE_ADMIN, User::ROLE_PEMINJAM], true)) {
-            $query->where('role', $request->string('role')->toString());
-        }
-
-        $users = $query->paginate(10)->withQueryString();
+        $users = $query->withCount('bookings')
+            ->orderBy('name')
+            ->paginate(10)
+            ->withQueryString();
 
         return view('admin.users.index', compact('users'));
     }
 
-    public function create(): View
+    public function create()
     {
         return view('admin.users.create');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request)
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'nim_nip' => ['nullable', 'string', 'max:30', 'unique:users,nim_nip'],
+            'nim_nip' => ['nullable', 'string', 'max:50'],
             'no_hp' => ['nullable', 'string', 'max:20'],
-            'role' => ['required', Rule::in([User::ROLE_ADMIN, User::ROLE_PEMINJAM])],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'role' => ['required', 'in:admin,peminjam,user'],
+            'password' => ['required', 'string', 'min:6'],
+        ], [
+            'name.required' => 'Nama pengguna wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.unique' => 'Email ini telah terdaftar.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 6 karakter.',
         ]);
 
-        User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'nim_nip' => $validated['nim_nip'] ?? null,
-            'no_hp' => $validated['no_hp'] ?? null,
-            'role' => $validated['role'],
-            'password' => Hash::make($validated['password']),
-        ]);
+        $validated['password'] = Hash::make($validated['password']);
+
+        User::create($validated);
 
         return redirect()->route('admin.users.index')
-            ->with('status', 'Pengguna baru berhasil ditambahkan.');
+            ->with('success', "Pengguna '{$validated['name']}' berhasil ditambahkan.");
     }
 
-    public function edit(User $user): View
+    public function edit(User $user)
     {
         return view('admin.users.edit', compact('user'));
     }
 
-    public function update(Request $request, User $user): RedirectResponse
+    public function update(Request $request, User $user)
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'nim_nip' => ['nullable', 'string', 'max:30', Rule::unique('users', 'nim_nip')->ignore($user->id)],
+            'nim_nip' => ['nullable', 'string', 'max:50'],
             'no_hp' => ['nullable', 'string', 'max:20'],
-            'role' => ['required', Rule::in([User::ROLE_ADMIN, User::ROLE_PEMINJAM])],
-            'password' => ['nullable', 'confirmed', Password::min(8)],
+            'role' => ['required', 'in:admin,peminjam,user'],
+            'password' => ['nullable', 'string', 'min:6'],
+        ], [
+            'name.required' => 'Nama pengguna wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.unique' => 'Email telah terdaftar.',
+            'password.min' => 'Password minimal 6 karakter.',
         ]);
 
-        $data = [
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'nim_nip' => $validated['nim_nip'] ?? null,
-            'no_hp' => $validated['no_hp'] ?? null,
-            'role' => $validated['role'],
-        ];
-
         if (! empty($validated['password'])) {
-            $data['password'] = Hash::make($validated['password']);
+            $validated['password'] = Hash::make($validated['password']);
+        } else {
+            unset($validated['password']);
         }
 
-        $user->update($data);
+        $user->update($validated);
 
         return redirect()->route('admin.users.index')
-            ->with('status', "Data pengguna {$user->name} berhasil diperbarui.");
+            ->with('success', "Data pengguna '{$user->name}' berhasil diperbarui.");
     }
 
-    public function destroy(Request $request, User $user): RedirectResponse
+    public function destroy(User $user)
     {
-        if ($request->user()->id === $user->id) {
-            return redirect()->route('admin.users.index')
-                ->withErrors(['user' => 'Anda tidak dapat menghapus akun sendiri yang sedang digunakan.']);
+        if ($user->id === Auth::id()) {
+            return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        }
+
+        // Check if user has active bookings
+        $hasActive = $user->bookings()
+            ->whereIn('status', ['menunggu', 'disetujui'])
+            ->where('tanggal', '>=', now()->toDateString())
+            ->exists();
+
+        if ($hasActive) {
+            return back()->with('error', "Pengguna '{$user->name}' tidak dapat dihapus karena masih memiliki peminjaman aktif.");
         }
 
         $user->delete();
 
         return redirect()->route('admin.users.index')
-            ->with('status', 'Pengguna berhasil dihapus.');
+            ->with('success', "Pengguna '{$user->name}' berhasil dihapus.");
     }
 }

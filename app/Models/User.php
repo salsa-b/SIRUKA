@@ -2,47 +2,90 @@
 
 namespace App\Models;
 
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
+    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     public const ROLE_ADMIN = 'admin';
     public const ROLE_PEMINJAM = 'peminjam';
 
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var list<string>
+     */
     protected $fillable = [
         'name',
         'email',
+        'password',
+        'role',
         'nim_nip',
         'no_hp',
-        'role',
-        'password',
     ];
 
+    /**
+     * The attributes that should be hidden for serialization.
+     *
+     * @var list<string>
+     */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'role' => 'string',
         ];
     }
 
+    /**
+     * Relation to bookings made by this user.
+     */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+
+    /**
+     * Check if user is an Administrator.
+     */
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
     }
 
+    /**
+     * Check if user is a Peminjam / Mahasiswa.
+     */
     public function isPeminjam(): bool
     {
-        return $this->role === self::ROLE_PEMINJAM;
+        return in_array($this->role, ['peminjam', 'user'], true);
+    }
+
+    /**
+     * Get role badge label.
+     */
+    public function getRoleLabelAttribute(): string
+    {
+        return match ($this->role) {
+            'admin' => 'Admin Jurusan',
+            'peminjam', 'user' => 'Mahasiswa / Peminjam',
+            default => ucfirst($this->role),
+        };
     }
 }

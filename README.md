@@ -8,8 +8,6 @@
 
 ## 👥 Anggota Kelompok
 
-> *Silakan lengkapi nama dan NPM anggota kelompok sebelum melakukan `git push`.*
-
 | No | Nama Lengkap | NPM | Program Studi |
 |:---:|:---|:---|:---|
 | 1 | `[Raris Anggustianto]` | `[2417052019]` | S1 Sistem Informasi |

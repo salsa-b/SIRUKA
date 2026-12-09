@@ -1,11 +1,5 @@
 # 🏛️ SIRUKA — Sistem Informasi Peminjaman Ruangan
 
-**UAP Praktikum Cloud Computing — Jurusan Ilmu Komputer, FMIPA Universitas Lampung**
-
-**SIRUKA** adalah sistem informasi berbasis web untuk pengelolaan ruangan, inventaris fasilitas, jadwal perkuliahan, dan peminjaman ruangan kampus yang dibangun menggunakan **Laravel 13 (PHP 8.3)**, **Tailwind CSS v4 (Vite)**, dan **PostgreSQL 16**, serta dikemas dengan arsitektur **Docker Multi-Container** siap produksi.
-
----
-
 ## 👥 Anggota Kelompok
 
 | No | Nama Lengkap | NPM | Program Studi |
@@ -15,38 +9,6 @@
 | 3 | `[Arkan Afarel]` | `[2417052013]` | S1 Sistem Informasi |
 | 4 | `[Dila Alya Rah,a]` | `[2417052008]` | S1 Sistem Informasi |
 
-
----
-
-## 📋 Deskripsi Sistem
-
-SIRUKA mempermudah proses peminjaman ruangan dan laboratorium di lingkungan Jurusan Ilmu Komputer FMIPA Unila agar transparan, terhindar dari bentrok jadwal kuliah reguler maupun peminjaman lain, serta memiliki rekap laporan yang rapi.
-
-### Fitur Utama
-- **Halaman Publik & Katalog Ruangan:** Menampilkan daftar ruangan, status ketersediaan (`Tersedia` / `Maintenance`), kapasitas, fasilitas, dan jadwal penggunaan ruangan.
-- **Role Peminjam (Mahasiswa/Dosen):**
-  - Registrasi & manajemen profil (`NIM/NIP`, `No. HP`).
-  - Cek ketersediaan jadwal ruangan secara real-time sebelum mengajukan peminjaman.
-  - Pengajuan peminjaman ruangan dengan validasi otomatis anti-bentrok terhadap jadwal kuliah (`room_schedules`) dan peminjaman aktif (`bookings`).
-  - Pantau status pengajuan (`Menunggu`, `Disetujui`, `Ditolak`, `Dibatalkan`) & cetak bukti peminjaman.
-- **Role Admin Jurusan:**
-  - Dashboard ringkasan statistik ruangan dan peminjaman.
-  - CRUD Master Ruangan (beserta upload foto & toggle status maintenance), Master Fasilitas & Inventaris Ruangan, Jadwal Rutin Ruangan, serta Manajemen User.
-  - Persetujuan atau penolakan pengajuan peminjaman (beserta alasan penolakan) dan cetak surat/laporan peminjaman.
-
----
-
-## 👥 Anggota Kelompok
-
-> *Silakan lengkapi nama dan NPM anggota kelompok sebelum melakukan `git push`.*
-
-| No | Nama Lengkap | NPM | Program Studi |
-|:---:|:---|:---|:---|
-| 1 | `[Nama Anggota 1]` | `[NPM Anggota 1]` | S1 Ilmu Komputer |
-| 2 | `[Nama Anggota 2]` | `[NPM Anggota 2]` | S1 Ilmu Komputer |
-| 3 | `[Nama Anggota 3]` | `[NPM Anggota 3]` | S1 Ilmu Komputer |
-| 4 | `[Nama Anggota 4]` | `[NPM Anggota 4]` | S1 Ilmu Komputer |
-| 5 | `[Nama Anggota 5]` | `[NPM Anggota 5]` | S1 Ilmu Komputer |
 
 ---
 
